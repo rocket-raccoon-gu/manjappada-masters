@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, getTeamToken, setTeamToken } from '../api';
+import useApi from '../hooks/useApi';
 import { compressImage } from '../utils/image.js';
 import {
   MAX_DOB,
@@ -10,6 +11,7 @@ import {
   qidError,
 } from '../utils/validation.js';
 import { MAX_PLAYERS } from '../utils/squad.js';
+import { isRegistrationAccepting } from '../utils/registration.js';
 import SquadProgress from '../components/SquadProgress.jsx';
 
 const emptyPlayer = {
@@ -21,6 +23,8 @@ const emptyPlayer = {
 };
 
 export default function TeamPortal() {
+  const settings = useApi(() => api.settings(), []);
+  const registrationOpen = isRegistrationAccepting(settings.data);
   const [token, setToken] = useState(() => getTeamToken());
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -232,9 +236,15 @@ export default function TeamPortal() {
                 <button type="submit" className="btn btn-primary" disabled={loggingIn}>
                   {loggingIn ? 'Signing in…' : 'Sign in'}
                 </button>
-                <Link className="btn btn-ghost on-light" to="/register">
-                  New team? Join Now
-                </Link>
+                {registrationOpen ? (
+                  <Link className="btn btn-ghost on-light" to="/register">
+                    New team? Join Now
+                  </Link>
+                ) : (
+                  <p className="muted" style={{ margin: 0 }}>
+                    Registration closed — maximum of 16 teams reached.
+                  </p>
+                )}
               </div>
             </div>
           </form>

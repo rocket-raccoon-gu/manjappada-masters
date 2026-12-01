@@ -10,6 +10,9 @@ export default function Admin() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [registrationOpen, setRegistrationOpen] = useState(true);
+  const [teamsRegistered, setTeamsRegistered] = useState(0);
+  const [maxTeams, setMaxTeams] = useState(16);
+  const [atCapacity, setAtCapacity] = useState(false);
   const [teams, setTeams] = useState([]);
   const [clubs, setClubs] = useState([]);
   const [openTeamId, setOpenTeamId] = useState(null);
@@ -25,6 +28,9 @@ export default function Admin() {
       api.teams(),
     ]);
     setRegistrationOpen(settings.registration_open);
+    setTeamsRegistered(Number(settings.teams_registered) || regs.length || 0);
+    setMaxTeams(Number(settings.max_teams) || 16);
+    setAtCapacity(Boolean(settings.at_capacity) || regs.length >= (Number(settings.max_teams) || 16));
     setTeams(regs);
     setMatches(fixtures);
     setClubs(clubList);
@@ -157,12 +163,21 @@ export default function Admin() {
           <div className="register-panel">
             <h2>Registration</h2>
             <p className="muted">
-              Status: {registrationOpen ? 'Open — teams can join' : 'Closed — Join Now is hidden'}
+              Teams: {teamsRegistered}/{maxTeams}
+              {atCapacity ? ' — at capacity (auto-closed)' : ''}
+            </p>
+            <p className="muted">
+              Status:{' '}
+              {atCapacity
+                ? 'Closed — maximum teams reached'
+                : registrationOpen
+                  ? 'Open — teams can join'
+                  : 'Closed — Join Now is hidden'}
             </p>
             <button
               type="button"
               className="btn btn-primary"
-              disabled={busy}
+              disabled={busy || (!registrationOpen && atCapacity)}
               onClick={() =>
                 run(async () => {
                   await api.setRegistrationOpen(!registrationOpen);

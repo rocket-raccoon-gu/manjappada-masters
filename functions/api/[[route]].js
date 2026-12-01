@@ -19,8 +19,29 @@ import {
 } from '../_lib/validation.js';
 
 const MAX_PLAYERS = 12;
+const MAX_TEAMS = 16;
 
 const MATCH_STATUSES = ['scheduled', 'live', 'finished', 'postponed'];
+
+async function countTeamRegistrations(db) {
+  const row = await db.prepare('SELECT COUNT(*) AS count FROM team_registrations').first();
+  return Number(row?.count || 0);
+}
+
+async function getRegistrationStatus(db) {
+  const value = await getSetting(db, 'registration_open', '1');
+  const registration_open = value !== '0';
+  const teams_registered = await countTeamRegistrations(db);
+  const at_capacity = teams_registered >= MAX_TEAMS;
+  return {
+    registration_open,
+    teams_registered,
+    max_teams: MAX_TEAMS,
+    at_capacity,
+    // Capacity always wins over a stale open flag.
+    accepting_registrations: registration_open && !at_capacity,
+  };
+}
 
 function shortNameFrom(name) {
   const letters = String(name || '').replace(/[^A-Za-z0-9]/g, '');
@@ -101,10 +122,15 @@ app.onError((err, c) => {
 
 app.get('/settings', async (c) => {
   try {
-    const value = await getSetting(c.env.DB, 'registration_open', '1');
-    return c.json({ registration_open: value !== '0' });
+    return c.json(await getRegistrationStatus(c.env.DB));
   } catch {
-    return c.json({ registration_open: true });
+    return c.json({
+      registration_open: true,
+      teams_registered: 0,
+      max_teams: MAX_TEAMS,
+      at_capacity: false,
+      accepting_registrations: true,
+    });
   }
 });
 
@@ -455,8 +481,17 @@ app.get('/registrations/:id', async (c) => {
 });
 
 app.post('/registrations', async (c) => {
-  const open = await getSetting(c.env.DB, 'registration_open', '1');
-  if (open === '0') {
+  const status = await getRegistrationStatus(c.env.DB);
+  if (status.at_capacity) {
+    if (status.registration_open) {
+      await setSetting(c.env.DB, 'registration_open', '0');
+    }
+    return c.json(
+      { error: `Registration is closed — maximum of ${MAX_TEAMS} teams reached` },
+      403
+    );
+  }
+  if (!status.registration_open) {
     return c.json({ error: 'Registration is closed' }, 403);
   }
   const body = await c.req.json();
@@ -574,11 +609,22 @@ app.post('/registrations', async (c) => {
   }
 
   const registrationId = insertTeam.meta.last_row_id;
+  const teams_registered = await countTeamRegistrations(c.env.DB);
+  let registration_open = true;
+  if (teams_registered >= MAX_TEAMS) {
+    await setSetting(c.env.DB, 'registration_open', '0');
+    registration_open = false;
+  }
+
   return c.json(
     {
       id: registrationId,
       ok: true,
       username,
+      teams_registered,
+      max_teams: MAX_TEAMS,
+      registration_open,
+      accepting_registrations: registration_open && teams_registered < MAX_TEAMS,
       message: 'Team registered. Log in with your team name and password to add players.',
     },
     201
@@ -768,8 +814,21 @@ app.patch('/admin/settings', async (c) => {
   if (typeof body.registration_open !== 'boolean') {
     return c.json({ error: 'registration_open (boolean) is required' }, 400);
   }
+  if (body.registration_open) {
+    const teams_registered = await countTeamRegistrations(c.env.DB);
+    if (teams_registered >= MAX_TEAMS) {
+      return c.json(
+        {
+          error: `Cannot open registration — maximum of ${MAX_TEAMS} teams already registered`,
+          teams_registered,
+          max_teams: MAX_TEAMS,
+        },
+        400
+      );
+    }
+  }
   await setSetting(c.env.DB, 'registration_open', body.registration_open ? '1' : '0');
-  return c.json({ ok: true, registration_open: body.registration_open });
+  return c.json({ ok: true, ...(await getRegistrationStatus(c.env.DB)) });
 });
 
 app.get('/admin/registrations/:id', async (c) => {

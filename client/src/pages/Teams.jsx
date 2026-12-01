@@ -2,9 +2,12 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import useApi from '../hooks/useApi';
 import SquadProgress from '../components/SquadProgress.jsx';
+import { isRegistrationAccepting } from '../utils/registration.js';
 
 export default function Teams() {
   const { data, loading, error } = useApi(() => api.registrations(), []);
+  const settings = useApi(() => api.settings(), []);
+  const registrationOpen = isRegistrationAccepting(settings.data);
 
   return (
     <section className="section">
@@ -19,9 +22,15 @@ export default function Teams() {
         {!loading && !error && !(data || []).length && (
           <div className="state-box">
             <p>No teams have joined yet.</p>
-            <Link className="btn btn-primary" to="/register" style={{ marginTop: '1rem' }}>
-              Join Now
-            </Link>
+            {registrationOpen ? (
+              <Link className="btn btn-primary" to="/register" style={{ marginTop: '1rem' }}>
+                Join Now
+              </Link>
+            ) : (
+              <p className="muted" style={{ marginTop: '1rem' }}>
+                Registration is closed — maximum of 16 teams reached.
+              </p>
+            )}
           </div>
         )}
         {!loading && !error && (

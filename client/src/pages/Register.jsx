@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import useApi from '../hooks/useApi';
 import { compressImage } from '../utils/image.js';
+import { isRegistrationAccepting, MAX_TEAMS } from '../utils/registration.js';
 import { normalizeQatarMobile, qatarMobileError } from '../utils/validation.js';
 
 const initialTeam = {
@@ -21,7 +22,7 @@ const initialTeam = {
 
 export default function Register() {
   const settings = useApi(() => api.settings(), []);
-  const registrationOpen = settings.data?.registration_open !== false;
+  const registrationOpen = isRegistrationAccepting(settings.data);
   const [team, setTeam] = useState(initialTeam);
   const [agreedToRules, setAgreedToRules] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -144,23 +145,47 @@ export default function Register() {
     }
   }
 
-  if (!registrationOpen && !settings.loading) {
+  if (settings.loading) {
+    return (
+      <section className="section">
+        <div className="container">
+          <div className="state-box">Checking registration…</div>
+        </div>
+      </section>
+    );
+  }
+
+  if (!registrationOpen) {
+    const atCapacity =
+      settings.data?.at_capacity === true ||
+      Number(settings.data?.teams_registered) >= (Number(settings.data?.max_teams) || MAX_TEAMS);
     return (
       <section className="section">
         <div className="container">
           <div className="page-hero">
             <h1>Registration closed</h1>
-            <p>Team registration is not open right now. Check the teams page for joined squads.</p>
+            <p>
+              {atCapacity
+                ? `Maximum of ${MAX_TEAMS} teams reached. New team registration is closed.`
+                : 'Team registration is not open right now.'}{' '}
+              Already registered? Use Team login to manage your squad.
+            </p>
           </div>
-          <Link className="btn btn-primary" to="/teams">
-            View teams
-          </Link>
+          <div className="cta-row">
+            <Link className="btn btn-primary" to="/team">
+              Team login
+            </Link>
+            <Link className="btn btn-ghost on-light" to="/teams">
+              View teams
+            </Link>
+          </div>
         </div>
       </section>
     );
   }
 
   if (success) {
+    const canRegisterAnother = success.accepting_registrations !== false;
     return (
       <section className="section">
         <div className="container">
@@ -170,14 +195,22 @@ export default function Register() {
               Team <strong>{success.username}</strong> is saved. Your username is the team name —
               log in anytime to add or edit players (up to 12).
             </p>
+            {success.accepting_registrations === false && (
+              <p className="muted">
+                The tournament is now full ({success.teams_registered || MAX_TEAMS}/{MAX_TEAMS}{' '}
+                teams). Registration has closed automatically.
+              </p>
+            )}
           </div>
           <div className="cta-row">
             <Link className="btn btn-primary" to="/team">
               Team login
             </Link>
-            <button type="button" className="btn btn-ghost on-light" onClick={() => setSuccess(null)}>
-              Register another team
-            </button>
+            {canRegisterAnother && (
+              <button type="button" className="btn btn-ghost on-light" onClick={() => setSuccess(null)}>
+                Register another team
+              </button>
+            )}
             <Link className="btn btn-ghost on-light" to="/teams">
               All teams
             </Link>

@@ -4,6 +4,7 @@ import useApi from '../hooks/useApi';
 import useReveal from '../hooks/useReveal.js';
 import MatchRow from '../components/MatchRow.jsx';
 import TournamentReel from '../components/TournamentReel.jsx';
+import { isRegistrationAccepting } from '../utils/registration.js';
 
 export default function Home() {
   useReveal();
@@ -11,7 +12,7 @@ export default function Home() {
   const standings = useApi(() => api.standings(), []);
   const scorers = useApi(() => api.scorers(), []);
   const settings = useApi(() => api.settings(), []);
-  const registrationOpen = settings.data?.registration_open !== false;
+  const registrationOpen = isRegistrationAccepting(settings.data);
 
   const upcoming = (matches.data || [])
     .filter((m) => m.status === 'scheduled' || m.status === 'live')
