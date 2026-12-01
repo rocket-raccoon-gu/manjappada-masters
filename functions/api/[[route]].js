@@ -19,7 +19,7 @@ import {
 } from '../_lib/validation.js';
 
 const MAX_PLAYERS = 12;
-const MAX_TEAMS = 16;
+const MAX_TEAMS = 17;
 
 const MATCH_STATUSES = ['scheduled', 'live', 'finished', 'postponed'];
 

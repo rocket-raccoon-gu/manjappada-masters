@@ -1,4 +1,4 @@
-export const MAX_TEAMS = 16;
+export const MAX_TEAMS = 17;
 
 /** True when new team registrations are accepted (flag open and under capacity). */
 export function isRegistrationAccepting(settings) {

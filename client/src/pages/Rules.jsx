@@ -21,7 +21,7 @@ const explainers = [
     points: [
       '6 outfield + 1 goalkeeper on the pitch',
       'Single-elimination — a loss ends the run',
-      'Up to 16 teams; byes drawn by lot if needed',
+      'Up to 17 teams; byes drawn by lot if needed',
       'Path: Round of 16 → Quarters → Semis → Final',
     ],
   },
@@ -74,7 +74,7 @@ const sections = [
     items: [
       '2.1 Seven-a-side: 6 outfield players and 1 goalkeeper (unless a player is red-carded).',
       '2.2 Single-elimination knockout — a loss ends the team’s run.',
-      '2.3 Up to 16 teams. If the field is not a power of two, byes are drawn by lot (max one bye per team).',
+      '2.3 Up to 17 teams. If the field is not a power of two, byes are drawn by lot (max one bye per team).',
       '2.4 Stages: Round of 16 / Quarterfinals / Semi-finals / Final (third-place match if scheduled).',
     ],
   },

@@ -28,7 +28,7 @@ export default function Teams() {
               </Link>
             ) : (
               <p className="muted" style={{ marginTop: '1rem' }}>
-                Registration is closed — maximum of 16 teams reached.
+                Registration is closed — maximum of 17 teams reached.
               </p>
             )}
           </div>

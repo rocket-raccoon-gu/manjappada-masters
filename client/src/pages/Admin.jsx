@@ -11,7 +11,7 @@ export default function Admin() {
   const [notice, setNotice] = useState('');
   const [registrationOpen, setRegistrationOpen] = useState(true);
   const [teamsRegistered, setTeamsRegistered] = useState(0);
-  const [maxTeams, setMaxTeams] = useState(16);
+  const [maxTeams, setMaxTeams] = useState(17);
   const [atCapacity, setAtCapacity] = useState(false);
   const [teams, setTeams] = useState([]);
   const [clubs, setClubs] = useState([]);
@@ -29,8 +29,8 @@ export default function Admin() {
     ]);
     setRegistrationOpen(settings.registration_open);
     setTeamsRegistered(Number(settings.teams_registered) || regs.length || 0);
-    setMaxTeams(Number(settings.max_teams) || 16);
-    setAtCapacity(Boolean(settings.at_capacity) || regs.length >= (Number(settings.max_teams) || 16));
+    setMaxTeams(Number(settings.max_teams) || 17);
+    setAtCapacity(Boolean(settings.at_capacity) || regs.length >= (Number(settings.max_teams) || 17));
     setTeams(regs);
     setMatches(fixtures);
     setClubs(clubList);
