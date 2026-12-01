@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { api } from '../api';
 import useApi from '../hooks/useApi';
+import { isRegistrationAccepting } from '../utils/registration.js';
 
 const links = [
   { to: '/', label: 'Home', end: true },
@@ -12,7 +13,7 @@ const links = [
 
 export default function Layout() {
   const settings = useApi(() => api.settings(), []);
-  const registrationOpen = settings.data?.registration_open !== false;
+  const registrationOpen = isRegistrationAccepting(settings.data);
 
   return (
     <div className="site-shell">

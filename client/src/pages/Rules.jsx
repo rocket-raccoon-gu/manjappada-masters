@@ -1,5 +1,8 @@
 import { Link } from 'react-router-dom';
+import { api } from '../api';
+import useApi from '../hooks/useApi';
 import useReveal from '../hooks/useReveal.js';
+import { isRegistrationAccepting } from '../utils/registration.js';
 
 const DOCX_HREF = '/docs/Masters-Cup-2026-Rules-Regulations-By-Laws-Ver2.0.docx';
 
@@ -18,7 +21,7 @@ const explainers = [
     points: [
       '6 outfield + 1 goalkeeper on the pitch',
       'Single-elimination — a loss ends the run',
-      'Up to 16 teams; byes drawn by lot if needed',
+      'Up to 17 teams; byes drawn by lot if needed',
       'Path: Round of 16 → Quarters → Semis → Final',
     ],
   },
@@ -71,7 +74,7 @@ const sections = [
     items: [
       '2.1 Seven-a-side: 6 outfield players and 1 goalkeeper (unless a player is red-carded).',
       '2.2 Single-elimination knockout — a loss ends the team’s run.',
-      '2.3 Up to 16 teams. If the field is not a power of two, byes are drawn by lot (max one bye per team).',
+      '2.3 Up to 17 teams. If the field is not a power of two, byes are drawn by lot (max one bye per team).',
       '2.4 Stages: Round of 16 / Quarterfinals / Semi-finals / Final (third-place match if scheduled).',
     ],
   },
@@ -170,6 +173,8 @@ const sections = [
 
 export default function Rules() {
   useReveal();
+  const settings = useApi(() => api.settings(), []);
+  const registrationOpen = isRegistrationAccepting(settings.data);
 
   return (
     <section className="section rules-page">
@@ -206,9 +211,15 @@ export default function Rules() {
               <h2>Rules at a glance</h2>
               <p>Four picture guides before the full by-laws text.</p>
             </div>
-            <Link className="muted" to="/register">
-              Register a team →
-            </Link>
+            {registrationOpen ? (
+              <Link className="muted" to="/register">
+                Register a team →
+              </Link>
+            ) : (
+              <Link className="muted" to="/team">
+                Team login →
+              </Link>
+            )}
           </div>
           <div className="rules-explain-grid">
             {explainers.map((card, index) => (
@@ -267,9 +278,15 @@ export default function Rules() {
             <a className="btn btn-ghost" href={DOCX_HREF} download>
               Get the full Ver 2.0 document
             </a>
-            <Link className="btn btn-primary" to="/register">
-              Join Now
-            </Link>
+            {registrationOpen ? (
+              <Link className="btn btn-primary" to="/register">
+                Join Now
+              </Link>
+            ) : (
+              <Link className="btn btn-primary" to="/team">
+                Team login
+              </Link>
+            )}
           </div>
         </div>
       </div>
