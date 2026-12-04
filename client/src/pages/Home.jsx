@@ -3,6 +3,7 @@ import { api } from '../api';
 import useApi from '../hooks/useApi';
 import useReveal from '../hooks/useReveal.js';
 import MatchRow from '../components/MatchRow.jsx';
+import Sponsors from '../components/Sponsors.jsx';
 import TournamentReel from '../components/TournamentReel.jsx';
 import { isRegistrationAccepting } from '../utils/registration.js';
 
@@ -146,6 +147,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <Sponsors showAllLink />
     </>
   );
 }

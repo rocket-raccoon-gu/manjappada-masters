@@ -10,6 +10,7 @@ import RegistrationDetail from './pages/RegistrationDetail.jsx';
 import TeamPortal from './pages/TeamPortal.jsx';
 import Admin from './pages/Admin.jsx';
 import Rules from './pages/Rules.jsx';
+import SponsorsPage from './pages/SponsorsPage.jsx';
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/team" element={<TeamPortal />} />
         <Route path="/rules" element={<Rules />} />
+        <Route path="/sponsors" element={<SponsorsPage />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/panel" element={<Admin />} />
       </Route>
