@@ -33,7 +33,36 @@ const MATCH_SELECT = `
   LEFT JOIN team_registrations tw ON tw.id = m.winner_id
 `;
 
+/** Create table via the Pages D1 binding when wrangler migration couldn't run. */
+export async function ensureBracketSchema(db) {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS bracket_matches (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        round TEXT NOT NULL CHECK (round IN ('R16', 'QF', 'SF', 'F')),
+        position INTEGER NOT NULL,
+        team_a_id INTEGER NULL,
+        team_b_id INTEGER NULL,
+        score_a INTEGER NULL,
+        score_b INTEGER NULL,
+        winner_id INTEGER NULL,
+        kickoff_at TEXT NULL,
+        venue TEXT NULL,
+        updated_at TEXT DEFAULT (datetime('now')),
+        UNIQUE (round, position)
+      )`
+    )
+    .run();
+  await db
+    .prepare(
+      `CREATE INDEX IF NOT EXISTS idx_bracket_matches_round
+       ON bracket_matches(round, position)`
+    )
+    .run();
+}
+
 export async function ensureBracketSlots(db) {
+  await ensureBracketSchema(db);
   for (const { round, position } of emptyBracketSlots()) {
     await db
       .prepare(

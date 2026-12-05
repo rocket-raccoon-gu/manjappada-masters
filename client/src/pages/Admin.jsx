@@ -597,7 +597,10 @@ function BracketManager({ teams, bracket, busy, onDraw, onAssign, onUpdateMatch,
 
       <div className="register-panel">
         <h2>Assign Round of 16</h2>
-        <p className="muted">Pick Team A and Team B for each slot, then press Save Round of 16.</p>
+        <p className="muted">
+          Pick Team A and Team B for each slot (you can fill only some fixtures), then press Save
+          Round of 16. Use Clear on a row to remove that fixture.
+        </p>
         <div className="admin-r16-grid">
           {slots.map((slot) => (
             <div className="admin-r16-slot" key={slot.position}>
@@ -642,6 +645,22 @@ function BracketManager({ teams, bracket, busy, onDraw, onAssign, onUpdateMatch,
                   ))}
                 </select>
               </label>
+              <button
+                type="button"
+                className="chip"
+                disabled={busy || (!slot.team_a_id && !slot.team_b_id)}
+                onClick={() =>
+                  setSlots((prev) =>
+                    prev.map((row) =>
+                      row.position === slot.position
+                        ? { ...row, team_a_id: '', team_b_id: '' }
+                        : row
+                    )
+                  )
+                }
+              >
+                Clear
+              </button>
             </div>
           ))}
         </div>
@@ -661,6 +680,16 @@ function BracketManager({ teams, bracket, busy, onDraw, onAssign, onUpdateMatch,
             }
           >
             Save Round of 16
+          </button>
+          <button
+            type="button"
+            className="chip"
+            disabled={busy || slots.every((s) => !s.team_a_id && !s.team_b_id)}
+            onClick={() => {
+              setSlots((prev) => prev.map((row) => ({ ...row, team_a_id: '', team_b_id: '' })));
+            }}
+          >
+            Clear all slots
           </button>
         </div>
       </div>
@@ -776,9 +805,32 @@ function BracketMatchEditor({ match, busy, onSave }) {
           <input value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="Manjappada Ground" />
         </label>
       </div>
-      <button type="submit" className="btn btn-primary" disabled={busy}>
-        Save match
-      </button>
+      <div className="cta-row">
+        <button type="submit" className="btn btn-primary" disabled={busy}>
+          Save match
+        </button>
+        <button
+          type="button"
+          className="chip"
+          disabled={busy}
+          onClick={() => {
+            setScoreA('');
+            setScoreB('');
+            setWinnerId('');
+            setKickoff('');
+            setVenue('');
+            onSave({
+              score_a: null,
+              score_b: null,
+              winner_id: null,
+              kickoff_at: null,
+              venue: null,
+            });
+          }}
+        >
+          Clear result
+        </button>
+      </div>
     </form>
   );
 }

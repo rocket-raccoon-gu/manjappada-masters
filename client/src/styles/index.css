@@ -2724,7 +2724,7 @@ select {
 
 .admin-r16-slot {
   display: grid;
-  grid-template-columns: auto 1fr 1fr;
+  grid-template-columns: auto 1fr 1fr auto;
   gap: 0.65rem;
   align-items: end;
   padding: 0.85rem;
@@ -2761,4 +2761,8 @@ select {
   .admin-r16-slot {
     grid-template-columns: 1fr;
   }
+}
+
+.admin-bracket-match .cta-row {
+  margin-top: 0.35rem;
 }

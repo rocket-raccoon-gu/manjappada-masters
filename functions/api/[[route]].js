@@ -1113,14 +1113,7 @@ app.delete('/admin/matches/:id', async (c) => {
 /* ── Knockout bracket fixtures ─────────────────────────────────────────── */
 
 app.get('/bracket', async (c) => {
-  try {
-    return c.json(await listBracket(c.env.DB));
-  } catch (err) {
-    if (String(err.message || '').includes('no such table')) {
-      return c.json({ rounds: ['R16', 'QF', 'SF', 'F'], matches: [] });
-    }
-    throw err;
-  }
+  return c.json(await listBracket(c.env.DB));
 });
 
 app.post('/admin/bracket/draw', async (c) => {
