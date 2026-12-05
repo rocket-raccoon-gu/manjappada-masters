@@ -44,10 +44,11 @@ export default function Home() {
               />
               <img
                 className="hero-crest"
-                src="/mmfl-logo-transparent.webp"
+                src="/mmfl-logo-transparent.png"
                 alt="MMC Manjappada Masters Cup 2026"
-                width={200}
-                height={236}
+                width={1440}
+                height={1694}
+                decoding="async"
               />
               <img
                 className="hero-qd"
