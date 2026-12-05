@@ -15,9 +15,10 @@ export const partners = [
     name: 'Aster Healthcare',
     tier: 'Healthcare Partner',
     image: '/sponsors/aster-healthcare.webp',
-    width: 920,
-    height: 224,
-    alt: 'Aster Healthcare logo — Healthcare Partner',
+    width: 900,
+    height: 660,
+    tone: 'dark',
+    alt: 'Aster Healthcare and Aster Volunteers logo — Healthcare Partner',
   },
   {
     id: 'panoor-premium',

@@ -2252,6 +2252,11 @@ select {
   background: linear-gradient(180deg, var(--blue) 0%, var(--blue-deep) 100%);
 }
 
+.sponsor-card .sponsor-logo.is-dark {
+  /* Official Aster PDF mark includes white seal type that needs a dark well */
+  background: linear-gradient(180deg, #141b2d 0%, #0b1220 100%);
+}
+
 .sponsor-card .sponsor-logo img {
   display: block;
   width: auto;
