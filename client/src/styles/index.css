@@ -2501,6 +2501,17 @@ select {
   font-style: italic;
 }
 
+.bracket-team.is-placeholder .bracket-team-name {
+  color: var(--yellow-bright);
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.bracket-match.is-placeholder {
+  border-color: rgba(243, 209, 23, 0.55);
+}
+
 .bracket-team-identity {
   display: flex;
   align-items: center;

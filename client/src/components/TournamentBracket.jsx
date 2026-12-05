@@ -8,16 +8,82 @@ const ROUND_LABELS = {
   F: 'Final',
 };
 
+const ROUND_SIZES = { R16: 8, QF: 4, SF: 2, F: 1 };
+
+function placeholderTeam(n) {
+  return { id: null, name: `Team ${n}`, logo: null, placeholder: true };
+}
+
+/** Fill missing slots so the board always shows a full 16-team bracket. */
+function withPlaceholders(matches) {
+  const byKey = new Map((matches || []).map((m) => [`${m.round}:${m.position}`, m]));
+  const out = [];
+  let teamCounter = 1;
+
+  for (const round of ['R16', 'QF', 'SF', 'F']) {
+    for (let position = 0; position < ROUND_SIZES[round]; position += 1) {
+      const existing = byKey.get(`${round}:${position}`);
+      if (existing && (existing.team_a || existing.team_b || existing.id)) {
+        out.push({
+          ...existing,
+          team_a:
+            existing.team_a ||
+            (round === 'R16' ? placeholderTeam(position * 2 + 1) : null),
+          team_b:
+            existing.team_b ||
+            (round === 'R16' ? placeholderTeam(position * 2 + 2) : null),
+        });
+        if (round === 'R16') teamCounter = Math.max(teamCounter, position * 2 + 3);
+        continue;
+      }
+
+      if (round === 'R16') {
+        out.push({
+          id: `placeholder-r16-${position}`,
+          round,
+          position,
+          team_a: placeholderTeam(teamCounter++),
+          team_b: placeholderTeam(teamCounter++),
+          score_a: null,
+          score_b: null,
+          winner_id: null,
+          kickoff_at: null,
+          venue: null,
+          placeholder: true,
+        });
+      } else {
+        out.push({
+          id: `placeholder-${round}-${position}`,
+          round,
+          position,
+          team_a: null,
+          team_b: null,
+          score_a: null,
+          score_b: null,
+          winner_id: null,
+          kickoff_at: null,
+          venue: null,
+          placeholder: true,
+        });
+      }
+    }
+  }
+  return out;
+}
+
 function TeamSide({ team, score, isWinner, align = 'left' }) {
+  const isPlaceholder = Boolean(team?.placeholder) || !team;
   const name = team?.name || 'TBD';
   const logo = team?.logo;
-  const initials = (team?.name || 'TBD').slice(0, 3).toUpperCase();
+  const initials = team?.placeholder
+    ? String(name).replace(/\D/g, '') || 'T'
+    : (team?.name || 'TBD').slice(0, 3).toUpperCase();
 
   return (
     <div
       className={`bracket-team ${align === 'right' ? 'is-right' : ''} ${isWinner ? 'is-winner' : ''} ${
-        !team ? 'is-tbd' : ''
-      }`}
+        isPlaceholder ? 'is-tbd' : ''
+      } ${team?.placeholder ? 'is-placeholder' : ''}`}
     >
       <div className="bracket-team-identity">
         {logo ? (
@@ -42,7 +108,9 @@ function MatchCard({ match, mirror = false }) {
   const bWins = match.winner_id && match.team_b_id && match.winner_id === match.team_b_id;
 
   return (
-    <article className={`bracket-match ${mirror ? 'is-mirror' : ''}`}>
+    <article
+      className={`bracket-match ${mirror ? 'is-mirror' : ''} ${match.placeholder ? 'is-placeholder' : ''}`}
+    >
       <TeamSide team={match.team_a} score={match.score_a} isWinner={aWins} align={mirror ? 'right' : 'left'} />
       <TeamSide team={match.team_b} score={match.score_b} isWinner={bWins} align={mirror ? 'right' : 'left'} />
       {(match.kickoff_at || match.venue) && (
@@ -64,7 +132,7 @@ function byRound(matches, round) {
 
 export default function TournamentBracket() {
   const { data, loading, error } = useApi(() => api.bracket(), []);
-  const matches = data?.matches || [];
+  const matches = withPlaceholders(data?.matches || []);
 
   const r16 = byRound(matches, 'R16');
   const qf = byRound(matches, 'QF');
@@ -84,7 +152,10 @@ export default function TournamentBracket() {
         <div className="section-head bracket-section-head reveal">
           <div>
             <h2 id="tournament-fixtures-heading">Tournament Fixtures</h2>
-            <p>Knockout path from Round of 16 to the Masters Cup Final. On smaller screens, swipe the bracket or use the stacked rounds below.</p>
+            <p>
+              Knockout path from Round of 16 to the Masters Cup Final. On smaller screens, swipe the
+              bracket or use the stacked rounds below.
+            </p>
           </div>
         </div>
 
