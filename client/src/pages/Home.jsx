@@ -5,6 +5,7 @@ import useReveal from '../hooks/useReveal.js';
 import MatchRow from '../components/MatchRow.jsx';
 import Sponsors from '../components/Sponsors.jsx';
 import TournamentReel from '../components/TournamentReel.jsx';
+import HeroCountdown from '../components/HeroCountdown.jsx';
 import { isRegistrationAccepting } from '../utils/registration.js';
 
 export default function Home() {
@@ -63,6 +64,7 @@ export default function Home() {
               <p className="hero-line hero-title-sponsor">QD Industries</p>
               <h1 className="hero-line hero-masters">Masters Cup</h1>
               <p className="hero-line hero-tournament">7&apos;s Football Tournament 2026</p>
+              <HeroCountdown />
             </div>
             <div className="hero-facts">
               <div className="hero-fact hero-age">
