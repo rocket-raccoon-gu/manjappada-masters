@@ -1,4 +1,5 @@
 import useApi from '../hooks/useApi';
+import useReveal from '../hooks/useReveal.js';
 import { api } from '../api';
 
 const ROUND_LABELS = {
@@ -132,6 +133,9 @@ function byRound(matches, round) {
 
 export default function TournamentBracket({ showHeading = true } = {}) {
   const { data, loading, error } = useApi(() => api.bracket(), []);
+  // Re-bind reveal observers after async bracket content mounts (parent pages
+  // that call useReveal alone won't re-run when this component finishes loading).
+  useReveal();
   const matches = withPlaceholders(data?.matches || []);
 
   const r16 = byRound(matches, 'R16');
