@@ -3,7 +3,7 @@ import { titleSponsor, partners } from '../data/sponsors.js';
 
 function Logo({ sponsor, eager }) {
   return (
-    <span className={`sponsor-logo${sponsor.tone ? ` is-${sponsor.tone}` : ''}`}>
+    <span className="sponsor-logo">
       <img
         src={sponsor.image}
         alt={sponsor.alt}
@@ -32,23 +32,23 @@ export default function Sponsors({ showAllLink = false }) {
           )}
         </div>
 
-        <article className="sponsor-elite reveal">
-          <div className="sponsor-elite-copy">
+        <article className="sponsor-title reveal">
+          <Logo sponsor={titleSponsor} eager />
+          <div className="sponsor-title-copy">
             <span className="sponsor-badge">{titleSponsor.tier}</span>
             <h3>{titleSponsor.name}</h3>
             <p>
-              Proud to welcome QD Industries as the Title Sponsor of Masters Cup 2026 — 7&apos;s Knockout
+              Proud to welcome QD Enterprise as the Title Sponsor of Masters Cup 2026 — 7&apos;s Knockout
               Tournament presented by Manjappada Qatar Wing.
             </p>
           </div>
-          <Logo sponsor={titleSponsor} eager />
         </article>
 
         <ul className="sponsor-grid">
           {partners.map((sponsor, index) => (
             <li
               key={sponsor.id}
-              className={`sponsor-card reveal${sponsor.tone ? ` is-${sponsor.tone}` : ''}`}
+              className="sponsor-card reveal"
               style={{ '--reveal-delay': `${index * 60}ms` }}
             >
               <Logo sponsor={sponsor} />
