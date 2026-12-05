@@ -193,18 +193,10 @@ select {
 
 .hero-stage {
   position: relative;
+  aspect-ratio: 2 / 1;
   overflow: hidden;
   background: var(--blue-deep);
   animation: banner-in 1s ease-out both;
-  line-height: 0;
-}
-
-.hero-banner {
-  display: block;
-  width: 100%;
-  height: auto;
-  object-fit: contain;
-  object-position: center center;
 }
 
 .hero-bg {
@@ -1843,11 +1835,12 @@ select {
   }
 
   .hero-stage {
-    min-height: 0;
+    aspect-ratio: 3 / 4;
+    min-height: 28rem;
   }
 
   .hero-bg {
-    object-position: center center;
+    object-position: center 62%;
   }
 
   .hero-overlay {
