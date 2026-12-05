@@ -130,7 +130,7 @@ function byRound(matches, round) {
     .sort((a, b) => a.position - b.position);
 }
 
-export default function TournamentBracket() {
+export default function TournamentBracket({ showHeading = true } = {}) {
   const { data, loading, error } = useApi(() => api.bracket(), []);
   const matches = withPlaceholders(data?.matches || []);
 
@@ -149,15 +149,21 @@ export default function TournamentBracket() {
   return (
     <section className="section bracket-section" aria-labelledby="tournament-fixtures-heading">
       <div className="container">
-        <div className="section-head bracket-section-head reveal">
-          <div>
-            <h2 id="tournament-fixtures-heading">Tournament Fixtures</h2>
-            <p>
-              Knockout path from Round of 16 to the Masters Cup Final. On smaller screens, swipe the
-              bracket or use the stacked rounds below.
-            </p>
+        {showHeading ? (
+          <div className="section-head bracket-section-head reveal">
+            <div>
+              <h2 id="tournament-fixtures-heading">Tournament Fixtures</h2>
+              <p>
+                Knockout path from Round of 16 to the Masters Cup Final. On smaller screens, swipe
+                the bracket or use the stacked rounds below.
+              </p>
+            </div>
           </div>
-        </div>
+        ) : (
+          <h2 id="tournament-fixtures-heading" className="sr-only">
+            Tournament Fixtures
+          </h2>
+        )}
 
         {loading && <div className="state-box">Loading bracket…</div>}
         {error && <div className="error-box">{error}</div>}

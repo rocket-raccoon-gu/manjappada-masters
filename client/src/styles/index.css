@@ -2360,6 +2360,15 @@ select {
   }
 }
 
+/* Fixtures page intro sits above the shared bracket board */
+.fixtures-intro {
+  padding-bottom: 0;
+}
+
+.fixtures-intro .page-hero {
+  margin-bottom: 0.5rem;
+}
+
 /* ── Tournament knockout bracket ───────────────────────────────────────── */
 
 .bracket-section {
