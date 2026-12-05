@@ -24,8 +24,8 @@ export const partners = [
     name: 'Panoor Premium',
     tier: 'Restaurant Partner',
     image: '/sponsors/panoor-premium.webp',
-    width: 526,
-    height: 700,
+    width: 784,
+    height: 890,
     alt: 'Panoor Premium logo — Restaurant Partner',
   },
   {
