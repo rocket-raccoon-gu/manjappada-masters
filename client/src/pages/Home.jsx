@@ -43,6 +43,13 @@ export default function Home() {
                 height={220}
               />
               <img
+                className="hero-crest"
+                src="/mmfl-logo-transparent.webp"
+                alt="MMC Manjappada Masters Cup 2026"
+                width={200}
+                height={236}
+              />
+              <img
                 className="hero-qd"
                 src="/sponsors/qd-industries-white.webp"
                 alt="QD Industries — Title Sponsor"

@@ -229,12 +229,18 @@ select {
 }
 
 .hero-kbfc,
-.hero-qd {
-  width: clamp(6.25rem, 16vw, 12rem);
+.hero-qd,
+.hero-crest {
+  width: clamp(5.5rem, 13vw, 10.5rem);
   height: auto;
   object-fit: contain;
   filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.4));
   background: transparent;
+}
+
+.hero-crest {
+  width: clamp(5.75rem, 14vw, 11rem);
+  margin-top: 0.1rem;
 }
 
 .hero-headline {
@@ -1805,8 +1811,13 @@ select {
   }
 
   .hero-kbfc,
-  .hero-qd {
-    width: clamp(5.25rem, 26vw, 7.5rem);
+  .hero-qd,
+  .hero-crest {
+    width: clamp(4.6rem, 22vw, 6.75rem);
+  }
+
+  .hero-crest {
+    width: clamp(4.9rem, 24vw, 7.25rem);
   }
 
   .hero-headline {
