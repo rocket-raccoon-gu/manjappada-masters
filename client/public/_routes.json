@@ -1,5 +1,5 @@
 {
   "version": 1,
   "include": ["/*"],
-  "exclude": ["/assets/*", "/mmfl-logo.png", "/mmfl-banner.jpg", "/favicon.ico"]
+  "exclude": ["/assets/*", "/mmfl-logo.png", "/mmfl-logo.jpg", "/mmfl-logo-hires.png", "/mmfl-logo-transparent.png", "/mmfl-logo-transparent.webp", "/mmfl-banner.jpg", "/mmfl-banner.png", "/mmfl-hero-bg.jpg", "/mmfl-hero-bg-v2.jpg", "/manjappada-kbfc-supporters-logo.png", "/sponsors/*", "/favicon.ico"]
 }

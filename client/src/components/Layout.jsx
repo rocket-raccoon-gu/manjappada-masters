@@ -9,6 +9,7 @@ const links = [
   { to: '/standings', label: 'Standings' },
   { to: '/teams', label: 'Teams' },
   { to: '/rules', label: 'Rules' },
+  { to: '/sponsors', label: 'Partners' },
 ];
 
 export default function Layout() {
@@ -58,6 +59,7 @@ export default function Layout() {
             Masters 7&apos;s Football Cup
           </span>
           <NavLink to="/rules">Rules &amp; Regulations</NavLink>
+          <NavLink to="/sponsors">Partners</NavLink>
           <span>Manjappada Qatar</span>
         </div>
       </footer>

@@ -191,11 +191,254 @@ select {
   background: var(--blue-deep);
 }
 
-.hero-banner {
-  display: block;
-  width: 100%;
-  height: auto;
+.hero-stage {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  background: var(--blue-deep);
   animation: banner-in 1s ease-out both;
+}
+
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  display: block;
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(0.75rem, 2vw, 1.6rem) clamp(0.9rem, 2.8vw, 2.1rem);
+  pointer-events: none;
+}
+
+.hero-overlay::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  transform: translateX(-50%);
+  width: min(100%, 48rem);
+  height: 48%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 14, 56, 0.58) 0%,
+    rgba(0, 14, 56, 0.28) 42%,
+    rgba(0, 14, 56, 0.08) 68%,
+    rgba(0, 14, 56, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(0.5px);
+}
+
+.hero-logos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.hero-kbfc,
+.hero-qd,
+.hero-crest {
+  width: clamp(5.5rem, 13vw, 10.5rem);
+  height: auto;
+  max-height: clamp(5.5rem, 14vw, 11.5rem);
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.45));
+  background: transparent;
+  flex-shrink: 0;
+  image-rendering: auto;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.hero-crest {
+  width: clamp(7rem, 17vw, 13.5rem);
+  max-height: clamp(7.5rem, 18vw, 15.5rem);
+}
+
+.hero-headline {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  text-align: center;
+  max-width: min(96vw, 52rem);
+  width: 100%;
+  margin: 0.1rem auto auto;
+  padding: 0.25rem 0.35rem 0.45rem;
+  box-sizing: border-box;
+}
+
+.hero-line {
+  margin: 0;
+  text-transform: uppercase;
+  text-shadow:
+    0 1px 0 rgba(0, 8, 40, 0.85),
+    0 2px 12px rgba(0, 8, 40, 0.75),
+    0 0 28px rgba(0, 12, 48, 0.65);
+}
+
+.hero-presents {
+  font-family: var(--font-body);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  font-size: clamp(0.78rem, 2vw, 1.2rem);
+  color: rgba(255, 255, 255, 0.96);
+  margin-bottom: 0.28rem;
+}
+
+.hero-title-sponsor {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 0.92;
+  font-size: clamp(1.85rem, 7vw, 5.1rem);
+  color: var(--yellow-bright);
+  margin-bottom: 0.08rem;
+}
+
+.hero-masters {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 0.92;
+  font-size: clamp(1.65rem, 6vw, 4.35rem);
+  color: var(--white);
+  margin-bottom: 0.22rem;
+}
+
+.hero-tournament {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  font-size: clamp(0.95rem, 2.8vw, 1.85rem);
+  color: #fff;
+  line-height: 1.15;
+  max-width: 34ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.hero-countdown {
+  margin: 0.65rem auto 0;
+  max-width: min(92vw, 28rem);
+}
+
+.hero-countdown-label {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: clamp(0.62rem, 1.4vw, 0.78rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--yellow-bright);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+}
+
+.hero-countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.35rem, 1.2vw, 0.65rem);
+}
+
+.hero-countdown-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+  min-width: 0;
+  padding: 0.35rem 0.2rem 0.4rem;
+  border: 1px solid rgba(253, 221, 0, 0.35);
+  background: rgba(0, 16, 64, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.hero-countdown-unit strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.35rem, 4.2vw, 2.35rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--white);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-countdown-unit span {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: clamp(0.55rem, 1.2vw, 0.7rem);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.hero-countdown-live {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 3.5vw, 1.85rem);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--yellow-bright);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+
+.hero-facts {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.75rem;
+  width: 100%;
+  padding-bottom: 0.1rem;
+}
+
+.hero-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  min-width: 0;
+}
+
+.hero-fact span {
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: clamp(0.58rem, 1.3vw, 0.78rem);
+  color: var(--yellow-bright);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+.hero-fact strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: clamp(0.95rem, 2.8vw, 1.9rem);
+  color: var(--white);
+  line-height: 1;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+
+.hero-date {
+  text-align: right;
+}
+
+.hero-date strong {
+  font-size: clamp(1.45rem, 4.4vw, 3rem);
+  color: var(--yellow-bright);
 }
 
 .hero-band {
@@ -388,7 +631,7 @@ select {
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
-  padding: 1.5rem 0 1.75rem;
+  padding: 1.25rem 0 1.4rem;
   flex-wrap: wrap;
 }
 
@@ -1655,6 +1898,87 @@ select {
     align-items: flex-start;
   }
 
+  .hero-stage {
+    aspect-ratio: 3 / 4;
+    min-height: 28rem;
+  }
+
+  .hero-bg {
+    object-position: center 62%;
+  }
+
+  .hero-overlay {
+    padding: 0.85rem 0.85rem 1rem;
+  }
+
+  .hero-overlay::before {
+    top: 26%;
+    height: 46%;
+    width: min(96%, 24rem);
+  }
+
+  .hero-kbfc,
+  .hero-qd,
+  .hero-crest {
+    width: clamp(4.4rem, 20vw, 6.5rem);
+    max-height: clamp(4.4rem, 22vw, 7rem);
+  }
+
+  .hero-crest {
+    width: clamp(4.9rem, 23vw, 7.25rem);
+    max-height: clamp(5.4rem, 26vw, 8.25rem);
+  }
+
+  .hero-headline {
+    max-width: 100%;
+    margin-top: 0.45rem;
+    margin-bottom: auto;
+    padding-inline: 0.25rem;
+  }
+
+  .hero-presents {
+    letter-spacing: 0.12em;
+    font-size: clamp(0.78rem, 3.6vw, 1rem);
+  }
+
+  .hero-title-sponsor {
+    font-size: clamp(1.85rem, 11.5vw, 3rem);
+  }
+
+  .hero-masters {
+    font-size: clamp(1.55rem, 10vw, 2.55rem);
+  }
+
+  .hero-tournament {
+    max-width: 22ch;
+    font-size: clamp(0.95rem, 4.6vw, 1.25rem);
+  }
+
+  .hero-countdown {
+    margin-top: 0.55rem;
+    max-width: 100%;
+  }
+
+  .hero-countdown-unit {
+    padding: 0.3rem 0.15rem 0.35rem;
+  }
+
+  .hero-countdown-unit strong {
+    font-size: clamp(1.15rem, 7vw, 1.65rem);
+  }
+
+  .hero-facts {
+    padding-bottom: 0.35rem;
+  }
+
+  .hero-fact strong {
+    font-size: clamp(0.95rem, 5.5vw, 1.25rem);
+  }
+
+  .hero-date strong {
+    font-size: clamp(1.5rem, 9vw, 2.2rem);
+  }
+
   .rules-facts {
     grid-template-columns: 1fr 1fr;
   }
@@ -1799,4 +2123,239 @@ select {
   gap: 0.85rem;
   padding: 1rem 0;
   border-bottom: 1px solid var(--line);
+}
+
+.sponsors-section {
+  background: linear-gradient(180deg, var(--surface) 0%, var(--blue-mist) 100%);
+  border-top: 1px solid var(--line);
+}
+
+.sponsor-logo {
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  border-radius: 14px;
+  background: transparent;
+}
+
+.sponsor-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.sponsor-title {
+  display: grid;
+  grid-template-columns: minmax(160px, 240px) 1fr;
+  align-items: center;
+  gap: 1.75rem;
+  padding: 1.35rem 1.75rem;
+  margin-bottom: 1.25rem;
+  background: linear-gradient(135deg, var(--blue-deep) 0%, var(--blue) 100%);
+  border: 2px solid var(--yellow);
+  border-radius: 16px;
+  color: var(--white);
+  box-shadow: 0 14px 34px rgba(0, 24, 104, 0.22);
+}
+
+.sponsor-title .sponsor-logo {
+  width: 100%;
+  max-width: 240px;
+  padding: 0.35rem;
+  background: transparent;
+}
+
+.sponsor-title .sponsor-logo img {
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.25));
+}
+
+.sponsor-badge {
+  display: inline-block;
+  padding: 0.3rem 0.8rem;
+  background: var(--yellow);
+  color: var(--blue-deep);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.sponsor-title h3 {
+  margin: 0.7rem 0 0.4rem;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 5vw, 3rem);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--yellow-bright);
+}
+
+.sponsor-title p {
+  margin: 0;
+  max-width: 44ch;
+  color: rgba(255, 255, 255, 0.86);
+  line-height: 1.55;
+}
+
+.sponsor-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.1rem;
+  align-items: stretch;
+}
+
+.sponsor-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  height: 100%;
+  padding: 0.85rem 0.75rem 1rem;
+  background: var(--white);
+  border: 1.5px solid rgba(212, 180, 0, 0.55);
+  border-radius: 16px;
+  box-shadow: 0 8px 22px rgba(0, 24, 104, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.sponsor-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--yellow-deep);
+  box-shadow: 0 12px 28px rgba(0, 41, 156, 0.12);
+}
+
+.sponsor-card .sponsor-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 100%;
+  height: 8.75rem;
+  min-height: 8.75rem;
+  margin: 0;
+  padding: 0.6rem 0.5rem;
+  background: transparent;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.sponsor-card .sponsor-logo.is-light {
+  /* White-on-transparent logos need a blue well to stay visible */
+  background: linear-gradient(180deg, var(--blue) 0%, var(--blue-deep) 100%);
+}
+
+.sponsor-card .sponsor-logo.is-dark {
+  /* Official Aster PDF mark includes white seal type that needs a dark well */
+  background: linear-gradient(180deg, #141b2d 0%, #0b1220 100%);
+}
+
+.sponsor-card .sponsor-logo img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 7.4rem;
+  margin: 0 auto;
+  object-fit: contain;
+  object-position: center;
+}
+
+.sponsor-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 4.35rem;
+  margin-top: 0.7rem;
+  padding: 0.7rem 0.4rem 0;
+  border-top: 1px solid rgba(212, 180, 0, 0.35);
+  text-align: center;
+}
+
+.sponsor-meta strong {
+  display: block;
+  width: 100%;
+  color: var(--blue-deep);
+  font-family: var(--font-body);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.sponsor-meta .sponsor-role {
+  display: block;
+  width: 100%;
+  max-width: 12.5rem;
+  margin: 0 auto;
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (max-width: 980px) {
+  .sponsor-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .sponsor-title {
+    grid-template-columns: minmax(120px, 180px) 1fr;
+    padding: 1.1rem 1.2rem;
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .sponsors-section {
+    padding: 3rem 0;
+  }
+
+  .sponsor-title {
+    grid-template-columns: 1fr;
+    text-align: left;
+  }
+
+  .sponsor-title .sponsor-logo {
+    max-width: 200px;
+    justify-self: start;
+  }
+
+  .sponsor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+  }
+
+  .sponsor-card {
+    padding: 0.7rem 0.55rem 0.85rem;
+  }
+
+  .sponsor-card .sponsor-logo {
+    height: 7.5rem;
+    min-height: 7.5rem;
+  }
+
+  .sponsor-card .sponsor-logo img {
+    max-height: 6.2rem;
+  }
+
+  .sponsor-meta {
+    min-height: 4.5rem;
+  }
 }

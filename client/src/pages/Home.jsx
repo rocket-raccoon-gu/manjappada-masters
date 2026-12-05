@@ -3,7 +3,9 @@ import { api } from '../api';
 import useApi from '../hooks/useApi';
 import useReveal from '../hooks/useReveal.js';
 import MatchRow from '../components/MatchRow.jsx';
+import Sponsors from '../components/Sponsors.jsx';
 import TournamentReel from '../components/TournamentReel.jsx';
+import HeroCountdown from '../components/HeroCountdown.jsx';
 import { isRegistrationAccepting } from '../utils/registration.js';
 
 export default function Home() {
@@ -22,18 +24,63 @@ export default function Home() {
 
   return (
     <>
-      <section className="hero">
-        <img
-          className="hero-banner"
-          src="/mmfl-banner.jpg"
-          alt="Masters 7's Football Cup — Manjappada Qatar Wing presents — age 35 & above, December 11"
-        />
+      <section className="hero" aria-label="Masters Cup 2026">
+        <div className="hero-stage">
+          <img
+            className="hero-bg"
+            src="/mmfl-hero-bg-v2.jpg"
+            alt=""
+            width={2560}
+            height={1280}
+            decoding="async"
+          />
+          <div className="hero-overlay">
+            <div className="hero-logos">
+              <img
+                className="hero-kbfc"
+                src="/manjappada-kbfc-supporters-logo.png"
+                alt="Manjappada KBFC Supporters Club"
+                width={220}
+                height={220}
+              />
+              <img
+                className="hero-crest"
+                src="/mmfl-logo-transparent.png"
+                alt="MMC Manjappada Masters Cup 2026"
+                width={554}
+                height={640}
+                decoding="async"
+              />
+              <img
+                className="hero-qd"
+                src="/sponsors/qd-industries-white.webp"
+                alt="QD Industries — Title Sponsor"
+                width={220}
+                height={220}
+              />
+            </div>
+            <div className="hero-headline">
+              <p className="hero-line hero-presents">Manjappada presents</p>
+              <p className="hero-line hero-title-sponsor">QD Industries</p>
+              <h1 className="hero-line hero-masters">Masters Cup</h1>
+              <p className="hero-line hero-tournament">7&apos;s Football Tournament 2026</p>
+              <HeroCountdown />
+            </div>
+            <div className="hero-facts">
+              <div className="hero-fact hero-age">
+                <span>Masters teams</span>
+                <strong>Age 35 &amp; above</strong>
+              </div>
+              <div className="hero-fact hero-date">
+                <span>December</span>
+                <strong>11</strong>
+              </div>
+            </div>
+          </div>
+        </div>
         <div className="hero-band">
           <div className="container hero-band-inner">
             <div className="hero-content">
-              <h1 className="hero-brand">
-                Masters <em>7&apos;s</em> Football Cup
-              </h1>
               <p className="hero-copy">
                 Masters teams · Age 35 &amp; above · December 11 · Follow fixtures, standings, and every club in the race.
               </p>
@@ -146,6 +193,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <Sponsors showAllLink />
     </>
   );
 }
