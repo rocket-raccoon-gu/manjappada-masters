@@ -27,7 +27,7 @@ export default function Home() {
         <div className="hero-stage">
           <img
             className="hero-bg"
-            src="/mmfl-hero-bg.jpg"
+            src="/mmfl-hero-bg-v2.jpg"
             alt=""
             width={2560}
             height={1280}
