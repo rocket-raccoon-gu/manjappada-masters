@@ -18,14 +18,16 @@ export default function Admin() {
   const [openTeamId, setOpenTeamId] = useState(null);
   const [teamDetail, setTeamDetail] = useState(null);
   const [matches, setMatches] = useState([]);
+  const [bracket, setBracket] = useState({ rounds: [], matches: [] });
   const [busy, setBusy] = useState(false);
 
   async function refresh() {
-    const [settings, regs, fixtures, clubList] = await Promise.all([
+    const [settings, regs, fixtures, clubList, bracketData] = await Promise.all([
       api.settings(),
       api.registrations(),
       api.matches(),
       api.teams(),
+      api.bracket().catch(() => ({ rounds: ['R16', 'QF', 'SF', 'F'], matches: [] })),
     ]);
     setRegistrationOpen(settings.registration_open);
     setTeamsRegistered(Number(settings.teams_registered) || regs.length || 0);
@@ -34,6 +36,7 @@ export default function Admin() {
     setTeams(regs);
     setMatches(fixtures);
     setClubs(clubList);
+    setBracket(bracketData);
   }
 
   useEffect(() => {
@@ -93,7 +96,7 @@ export default function Admin() {
         <div className="container admin-login">
           <div className="page-hero">
             <h1>Admin</h1>
-            <p>Sign in to manage registration, teams, fixtures, and scores.</p>
+            <p>Sign in to manage registration, teams, fixtures, bracket, and scores.</p>
           </div>
           <form className="register-form" onSubmit={login}>
             <label>
@@ -132,7 +135,7 @@ export default function Admin() {
         <div className="page-hero admin-hero">
           <div>
             <h1>Admin panel</h1>
-            <p>Close registration, manage teams, create fixtures, and update scores.</p>
+            <p>Close registration, manage teams, create fixtures, set the knockout bracket, and update scores.</p>
           </div>
           <button type="button" className="chip" onClick={logout}>
             Sign out
@@ -143,6 +146,7 @@ export default function Admin() {
           {[
             ['registration', 'Registration'],
             ['teams', 'Teams'],
+            ['bracket', 'Bracket'],
             ['fixtures', 'Fixtures'],
           ].map(([id, label]) => (
             <button
@@ -256,6 +260,39 @@ export default function Admin() {
               </article>
             ))}
           </div>
+        )}
+
+        {tab === 'bracket' && (
+          <BracketManager
+            teams={teams}
+            bracket={bracket}
+            busy={busy}
+            onDraw={() =>
+              run(async () => {
+                await api.bracketDraw();
+                setNotice('Random Round of 16 draw complete.');
+              })
+            }
+            onAssign={(slots) =>
+              run(async () => {
+                await api.bracketAssign(slots);
+                setNotice('Round of 16 teams assigned.');
+              })
+            }
+            onUpdateMatch={(id, body) =>
+              run(async () => {
+                await api.bracketUpdateMatch(id, body);
+                setNotice('Bracket match updated.');
+              })
+            }
+            onReset={() => {
+              if (!window.confirm('Reset the entire knockout bracket?')) return;
+              run(async () => {
+                await api.bracketReset();
+                setNotice('Bracket reset.');
+              });
+            }}
+          />
         )}
 
         {tab === 'fixtures' && (
@@ -485,6 +522,259 @@ function PlayerEditor({ player, busy, onSave, onRemove }) {
           Remove player
         </button>
       </div>
+    </form>
+  );
+}
+
+const BRACKET_ROUND_LABELS = {
+  R16: 'Round of 16',
+  QF: 'Quarterfinals',
+  SF: 'Semi Finals',
+  F: 'Final',
+};
+
+function BracketManager({ teams, bracket, busy, onDraw, onAssign, onUpdateMatch, onReset }) {
+  const r16 = (bracket.matches || [])
+    .filter((m) => m.round === 'R16')
+    .sort((a, b) => a.position - b.position);
+
+  const [slots, setSlots] = useState(() =>
+    Array.from({ length: 8 }, (_, position) => ({
+      position,
+      team_a_id: r16[position]?.team_a_id || '',
+      team_b_id: r16[position]?.team_b_id || '',
+    }))
+  );
+
+  useEffect(() => {
+    const next = (bracket.matches || [])
+      .filter((m) => m.round === 'R16')
+      .sort((a, b) => a.position - b.position);
+    setSlots(
+      Array.from({ length: 8 }, (_, position) => ({
+        position,
+        team_a_id: next[position]?.team_a_id || '',
+        team_b_id: next[position]?.team_b_id || '',
+      }))
+    );
+  }, [bracket]);
+
+  const laterMatches = (bracket.matches || [])
+    .filter((m) => m.round !== 'R16')
+    .sort((a, b) => {
+      const order = { QF: 1, SF: 2, F: 3 };
+      return (order[a.round] || 9) - (order[b.round] || 9) || a.position - b.position;
+    });
+
+  const allMatches = (bracket.matches || []).slice().sort((a, b) => {
+    const order = { R16: 0, QF: 1, SF: 2, F: 3 };
+    return (order[a.round] || 9) - (order[b.round] || 9) || a.position - b.position;
+  });
+
+  return (
+    <div className="admin-bracket-panel">
+      <div className="register-panel">
+        <h2>Knockout bracket</h2>
+        <p className="muted">
+          Choose 16 of {teams.length} registered team{teams.length === 1 ? '' : 's'} for the Round of
+          16 (cap stays at 17 registrations). Winners advance automatically.
+        </p>
+        <div className="admin-bracket-actions">
+          <button type="button" className="btn btn-primary" disabled={busy || teams.length < 16} onClick={onDraw}>
+            Random draw
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            disabled={busy}
+            onClick={() =>
+              onAssign(
+                slots.map((slot) => ({
+                  position: slot.position,
+                  team_a_id: slot.team_a_id ? Number(slot.team_a_id) : null,
+                  team_b_id: slot.team_b_id ? Number(slot.team_b_id) : null,
+                }))
+              )
+            }
+          >
+            Save Round of 16
+          </button>
+          <button type="button" className="chip" disabled={busy} onClick={onReset}>
+            Reset bracket
+          </button>
+        </div>
+        {teams.length < 16 && (
+          <p className="muted" style={{ marginTop: '0.75rem' }}>
+            Random draw needs 16 registered teams (currently {teams.length}).
+          </p>
+        )}
+      </div>
+
+      <div className="register-panel">
+        <h2>Assign Round of 16</h2>
+        <div className="admin-r16-grid">
+          {slots.map((slot) => (
+            <div className="admin-r16-slot" key={slot.position}>
+              <strong>R16-{slot.position + 1}</strong>
+              <label>
+                Team A
+                <select
+                  value={slot.team_a_id}
+                  onChange={(e) =>
+                    setSlots((prev) =>
+                      prev.map((row) =>
+                        row.position === slot.position ? { ...row, team_a_id: e.target.value } : row
+                      )
+                    )
+                  }
+                >
+                  <option value="">TBD</option>
+                  {teams.map((team) => (
+                    <option key={`a-${slot.position}-${team.id}`} value={team.id}>
+                      {team.team_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Team B
+                <select
+                  value={slot.team_b_id}
+                  onChange={(e) =>
+                    setSlots((prev) =>
+                      prev.map((row) =>
+                        row.position === slot.position ? { ...row, team_b_id: e.target.value } : row
+                      )
+                    )
+                  }
+                >
+                  <option value="">TBD</option>
+                  {teams.map((team) => (
+                    <option key={`b-${slot.position}-${team.id}`} value={team.id}>
+                      {team.team_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="register-panel">
+        <h2>Scores &amp; schedule</h2>
+        <p className="muted">
+          Edit scores, winner, date/time, and venue. Changing a winner updates the next round.
+          {laterMatches.length ? '' : ''}
+        </p>
+        <div className="admin-score-list">
+          {allMatches.map((match) => (
+            <BracketMatchEditor
+              key={match.id}
+              match={match}
+              busy={busy}
+              onSave={(body) => onUpdateMatch(match.id, body)}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function toBracketDatetimeLocal(value) {
+  if (!value) return '';
+  return String(value).replace(' ', 'T').slice(0, 16);
+}
+
+function BracketMatchEditor({ match, busy, onSave }) {
+  const [scoreA, setScoreA] = useState(match.score_a ?? '');
+  const [scoreB, setScoreB] = useState(match.score_b ?? '');
+  const [winnerId, setWinnerId] = useState(match.winner_id || '');
+  const [kickoff, setKickoff] = useState(toBracketDatetimeLocal(match.kickoff_at));
+  const [venue, setVenue] = useState(match.venue || '');
+
+  useEffect(() => {
+    setScoreA(match.score_a ?? '');
+    setScoreB(match.score_b ?? '');
+    setWinnerId(match.winner_id || '');
+    setKickoff(toBracketDatetimeLocal(match.kickoff_at));
+    setVenue(match.venue || '');
+  }, [match]);
+
+  const options = [
+    match.team_a ? { id: match.team_a.id, name: match.team_a.name } : null,
+    match.team_b ? { id: match.team_b.id, name: match.team_b.name } : null,
+  ].filter(Boolean);
+
+  return (
+    <form
+      className="admin-bracket-match"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave({
+          score_a: scoreA === '' ? null : Number(scoreA),
+          score_b: scoreB === '' ? null : Number(scoreB),
+          winner_id: winnerId === '' ? null : Number(winnerId),
+          kickoff_at: kickoff || null,
+          venue: venue || null,
+        });
+      }}
+    >
+      <h4>
+        {BRACKET_ROUND_LABELS[match.round] || match.round} · Match {match.position + 1}
+      </h4>
+      <p className="muted">
+        {match.team_a?.name || 'TBD'} vs {match.team_b?.name || 'TBD'}
+      </p>
+      <div className="form-grid">
+        <label>
+          Score A
+          <input
+            type="number"
+            min="0"
+            value={scoreA}
+            onChange={(e) => setScoreA(e.target.value)}
+            placeholder="—"
+          />
+        </label>
+        <label>
+          Score B
+          <input
+            type="number"
+            min="0"
+            value={scoreB}
+            onChange={(e) => setScoreB(e.target.value)}
+            placeholder="—"
+          />
+        </label>
+        <label>
+          Winner
+          <select value={winnerId} onChange={(e) => setWinnerId(e.target.value)}>
+            <option value="">TBD</option>
+            {options.map((team) => (
+              <option key={team.id} value={team.id}>
+                {team.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Date / time
+          <input
+            type="datetime-local"
+            value={kickoff}
+            onChange={(e) => setKickoff(e.target.value)}
+          />
+        </label>
+        <label className="form-span">
+          Venue
+          <input value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="Manjappada Ground" />
+        </label>
+      </div>
+      <button type="submit" className="btn btn-primary" disabled={busy}>
+        Save match
+      </button>
     </form>
   );
 }

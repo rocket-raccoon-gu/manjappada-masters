@@ -5,6 +5,7 @@ import useReveal from '../hooks/useReveal.js';
 import MatchRow from '../components/MatchRow.jsx';
 import Sponsors from '../components/Sponsors.jsx';
 import TournamentReel from '../components/TournamentReel.jsx';
+import TournamentBracket from '../components/TournamentBracket.jsx';
 import HeroCountdown from '../components/HeroCountdown.jsx';
 import { isRegistrationAccepting } from '../utils/registration.js';
 
@@ -103,6 +104,8 @@ export default function Home() {
       </section>
 
       <TournamentReel />
+
+      <TournamentBracket />
 
       <section className="section">
         <div className="container split-two reveal">

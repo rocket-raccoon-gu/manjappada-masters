@@ -17,6 +17,13 @@ import {
   validatePlayerFields,
   validateTeamMobiles,
 } from '../_lib/validation.js';
+import {
+  listBracket,
+  assignRoundOf16,
+  randomDraw,
+  updateBracketMatch,
+  resetBracket,
+} from '../_lib/bracketService.js';
 
 const MAX_PLAYERS = 12;
 const MAX_TEAMS = 17;
@@ -1101,6 +1108,62 @@ app.delete('/admin/matches/:id', async (c) => {
     return c.json({ error: 'Match not found' }, 404);
   }
   return c.json({ ok: true });
+});
+
+/* ── Knockout bracket fixtures ─────────────────────────────────────────── */
+
+app.get('/bracket', async (c) => {
+  try {
+    return c.json(await listBracket(c.env.DB));
+  } catch (err) {
+    if (String(err.message || '').includes('no such table')) {
+      return c.json({ rounds: ['R16', 'QF', 'SF', 'F'], matches: [] });
+    }
+    throw err;
+  }
+});
+
+app.post('/admin/bracket/draw', async (c) => {
+  const denied = await requireAdmin(c);
+  if (denied) return denied;
+  const body = await c.req.json().catch(() => ({}));
+  try {
+    return c.json(await randomDraw(c.env.DB, body.team_ids));
+  } catch (err) {
+    return c.json({ error: err.message }, err.status || 400);
+  }
+});
+
+app.put('/admin/bracket/assign', async (c) => {
+  const denied = await requireAdmin(c);
+  if (denied) return denied;
+  const body = await c.req.json().catch(() => ({}));
+  try {
+    return c.json(await assignRoundOf16(c.env.DB, body.slots));
+  } catch (err) {
+    return c.json({ error: err.message }, err.status || 400);
+  }
+});
+
+app.patch('/admin/bracket/matches/:id', async (c) => {
+  const denied = await requireAdmin(c);
+  if (denied) return denied;
+  const body = await c.req.json().catch(() => ({}));
+  try {
+    return c.json(await updateBracketMatch(c.env.DB, Number(c.req.param('id')), body));
+  } catch (err) {
+    return c.json({ error: err.message }, err.status || 400);
+  }
+});
+
+app.post('/admin/bracket/reset', async (c) => {
+  const denied = await requireAdmin(c);
+  if (denied) return denied;
+  try {
+    return c.json(await resetBracket(c.env.DB));
+  } catch (err) {
+    return c.json({ error: err.message }, err.status || 400);
+  }
 });
 
 export const onRequest = handle(app);

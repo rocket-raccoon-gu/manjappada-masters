@@ -153,4 +153,11 @@ export const api = {
   createMatch: (body) => adminRequest('/api/admin/matches', { method: 'POST', body }),
   updateMatch: (id, body) => adminRequest(`/api/admin/matches/${id}`, { method: 'PATCH', body }),
   deleteMatch: (id) => adminRequest(`/api/admin/matches/${id}`, { method: 'DELETE' }),
+  bracket: () => request('/api/bracket'),
+  bracketDraw: (body = {}) => adminRequest('/api/admin/bracket/draw', { method: 'POST', body }),
+  bracketAssign: (slots) =>
+    adminRequest('/api/admin/bracket/assign', { method: 'PUT', body: { slots } }),
+  bracketUpdateMatch: (id, body) =>
+    adminRequest(`/api/admin/bracket/matches/${id}`, { method: 'PATCH', body }),
+  bracketReset: () => adminRequest('/api/admin/bracket/reset', { method: 'POST' }),
 };

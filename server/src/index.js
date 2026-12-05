@@ -9,6 +9,7 @@ import teamsRouter from './routes/teams.js';
 import matchesRouter from './routes/matches.js';
 import standingsRouter from './routes/standings.js';
 import playersRouter from './routes/players.js';
+import { bracketPublicRouter, bracketAdminRouter } from './routes/bracket.js';
 
 dotenv.config();
 
@@ -37,6 +38,8 @@ app.use('/api/teams', teamsRouter);
 app.use('/api/matches', matchesRouter);
 app.use('/api/standings', standingsRouter);
 app.use('/api/players', playersRouter);
+app.use('/api/bracket', bracketPublicRouter);
+app.use('/api/admin/bracket', bracketAdminRouter);
 
 const clientDist = path.resolve(__dirname, '../../client/dist');
 app.use(express.static(clientDist));
