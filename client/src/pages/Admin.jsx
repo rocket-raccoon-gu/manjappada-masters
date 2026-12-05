@@ -583,35 +583,21 @@ function BracketManager({ teams, bracket, busy, onDraw, onAssign, onUpdateMatch,
           <button type="button" className="btn btn-primary" disabled={busy || teams.length < 16} onClick={onDraw}>
             Random draw
           </button>
-          <button
-            type="button"
-            className="btn btn-ghost"
-            disabled={busy}
-            onClick={() =>
-              onAssign(
-                slots.map((slot) => ({
-                  position: slot.position,
-                  team_a_id: slot.team_a_id ? Number(slot.team_a_id) : null,
-                  team_b_id: slot.team_b_id ? Number(slot.team_b_id) : null,
-                }))
-              )
-            }
-          >
-            Save Round of 16
-          </button>
           <button type="button" className="chip" disabled={busy} onClick={onReset}>
             Reset bracket
           </button>
         </div>
         {teams.length < 16 && (
           <p className="muted" style={{ marginTop: '0.75rem' }}>
-            Random draw needs 16 registered teams (currently {teams.length}).
+            Random draw needs 16 registered teams (currently {teams.length}). You can still assign
+            teams manually below and save.
           </p>
         )}
       </div>
 
       <div className="register-panel">
         <h2>Assign Round of 16</h2>
+        <p className="muted">Pick Team A and Team B for each slot, then press Save Round of 16.</p>
         <div className="admin-r16-grid">
           {slots.map((slot) => (
             <div className="admin-r16-slot" key={slot.position}>
@@ -658,6 +644,24 @@ function BracketManager({ teams, bracket, busy, onDraw, onAssign, onUpdateMatch,
               </label>
             </div>
           ))}
+        </div>
+        <div className="admin-bracket-actions" style={{ marginTop: '1rem' }}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={busy}
+            onClick={() =>
+              onAssign(
+                slots.map((slot) => ({
+                  position: slot.position,
+                  team_a_id: slot.team_a_id ? Number(slot.team_a_id) : null,
+                  team_b_id: slot.team_b_id ? Number(slot.team_b_id) : null,
+                }))
+              )
+            }
+          >
+            Save Round of 16
+          </button>
         </div>
       </div>
 
