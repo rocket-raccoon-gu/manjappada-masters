@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { eliteSponsor, partners } from '../data/sponsors.js';
+import { titleSponsor, partners } from '../data/sponsors.js';
 
 function Logo({ sponsor, eager }) {
   return (
@@ -34,14 +34,14 @@ export default function Sponsors({ showAllLink = false }) {
 
         <article className="sponsor-elite reveal">
           <div className="sponsor-elite-copy">
-            <span className="sponsor-badge">{eliteSponsor.tier}</span>
-            <h3>{eliteSponsor.name}</h3>
+            <span className="sponsor-badge">{titleSponsor.tier}</span>
+            <h3>{titleSponsor.name}</h3>
             <p>
-              Proud to welcome QD Industries as the Elite Sponsor of Masters Cup 2026 — 7&apos;s Knockout
+              Proud to welcome QD Industries as the Title Sponsor of Masters Cup 2026 — 7&apos;s Knockout
               Tournament presented by Manjappada Qatar Wing.
             </p>
           </div>
-          <Logo sponsor={eliteSponsor} eager />
+          <Logo sponsor={titleSponsor} eager />
         </article>
 
         <ul className="sponsor-grid">

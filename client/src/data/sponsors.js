@@ -1,12 +1,12 @@
-export const eliteSponsor = {
+export const titleSponsor = {
   id: 'qd-industries',
   name: 'QD Industries',
-  tier: 'Elite Sponsor',
+  tier: 'Title Sponsor',
   tagline: 'Since 1988',
   image: '/sponsors/qd-industries.webp',
   width: 380,
   height: 560,
-  alt: 'QD Industries — Elite Sponsor of Masters Cup 2026',
+  alt: 'QD Industries — Title Sponsor of Masters Cup 2026',
 };
 
 export const partners = [
