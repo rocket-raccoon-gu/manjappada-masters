@@ -38,7 +38,7 @@ export default function Sponsors({ showAllLink = false }) {
             <span className="sponsor-badge">{titleSponsor.tier}</span>
             <h3>{titleSponsor.name}</h3>
             <p>
-              Proud to welcome QD Enterprise as the Title Sponsor of Masters Cup 2026 — 7&apos;s Knockout
+              Proud to welcome QD Industries as the Title Sponsor of Masters Cup 2026 — 7&apos;s Knockout
               Tournament presented by Manjappada Qatar Wing.
             </p>
           </div>

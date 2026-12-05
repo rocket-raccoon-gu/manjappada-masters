@@ -1,11 +1,11 @@
 export const titleSponsor = {
-  id: 'qd-enterprise',
-  name: 'QD Enterprise',
+  id: 'qd-industries',
+  name: 'QD Industries',
   tier: 'Title Sponsor',
-  image: '/sponsors/qd-enterprise.webp',
+  image: '/sponsors/qd-industries.webp',
   width: 720,
   height: 720,
-  alt: 'QD Enterprise logo — Title Sponsor of Masters Cup 2026',
+  alt: 'QD Industries logo — Title Sponsor of Masters Cup 2026',
 };
 
 export const partners = [
