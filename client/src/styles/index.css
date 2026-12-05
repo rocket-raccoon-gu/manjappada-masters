@@ -245,8 +245,8 @@ select {
 }
 
 .hero-crest {
-  width: clamp(6.5rem, 16vw, 12.75rem);
-  max-height: clamp(7rem, 17vw, 14.5rem);
+  width: clamp(7rem, 17vw, 13.5rem);
+  max-height: clamp(7.5rem, 18vw, 15.5rem);
 }
 
 .hero-headline {
