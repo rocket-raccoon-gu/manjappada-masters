@@ -220,6 +220,24 @@ select {
   pointer-events: none;
 }
 
+.hero-overlay::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 28%;
+  transform: translateX(-50%);
+  width: min(92%, 42rem);
+  height: 42%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 16, 64, 0.72) 0%,
+    rgba(0, 16, 64, 0.45) 55%,
+    rgba(0, 16, 64, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
 .hero-logos {
   display: flex;
   align-items: center;
@@ -250,58 +268,65 @@ select {
 }
 
 .hero-headline {
+  position: relative;
+  z-index: 1;
   align-self: center;
   text-align: center;
-  max-width: min(94vw, 40rem);
-  margin: 0 auto auto;
-  padding-top: clamp(0.1rem, 0.8vw, 0.35rem);
+  max-width: min(92vw, 40rem);
+  width: 100%;
+  margin: 0.15rem auto auto;
+  padding: 0.35rem 0.5rem 0.55rem;
+  box-sizing: border-box;
 }
 
 .hero-line {
   margin: 0;
   text-transform: uppercase;
-  text-shadow: 0 2px 18px rgba(0, 8, 40, 0.55);
+  text-shadow:
+    0 1px 0 rgba(0, 8, 40, 0.85),
+    0 2px 12px rgba(0, 8, 40, 0.75),
+    0 0 28px rgba(0, 12, 48, 0.65);
 }
 
 .hero-presents {
   font-family: var(--font-body);
   font-weight: 600;
-  letter-spacing: 0.18em;
-  font-size: clamp(0.68rem, 1.6vw, 0.95rem);
-  color: rgba(255, 255, 255, 0.92);
+  letter-spacing: 0.14em;
+  font-size: clamp(0.62rem, 1.5vw, 0.95rem);
+  color: rgba(255, 255, 255, 0.95);
   margin-bottom: 0.3rem;
-  white-space: nowrap;
 }
 
 .hero-title-sponsor {
   font-family: var(--font-display);
   font-weight: 400;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   line-height: 0.95;
-  font-size: clamp(1.55rem, 5.6vw, 4rem);
+  font-size: clamp(1.35rem, 5vw, 3.75rem);
   color: var(--yellow-bright);
   margin-bottom: 0.12rem;
-  white-space: nowrap;
 }
 
 .hero-masters {
   font-family: var(--font-display);
   font-weight: 400;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   line-height: 0.95;
-  font-size: clamp(1.35rem, 4.4vw, 3.1rem);
+  font-size: clamp(1.2rem, 4vw, 2.9rem);
   color: var(--white);
-  margin-bottom: 0.18rem;
-  white-space: nowrap;
+  margin-bottom: 0.2rem;
 }
 
 .hero-tournament {
   font-family: var(--font-body);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  font-size: clamp(0.68rem, 1.7vw, 1.05rem);
-  color: rgba(255, 255, 255, 0.92);
-  white-space: nowrap;
+  letter-spacing: 0.05em;
+  font-size: clamp(0.68rem, 1.6vw, 1.05rem);
+  color: #fff;
+  line-height: 1.25;
+  max-width: 28ch;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .hero-facts {
@@ -1812,8 +1837,18 @@ select {
     min-height: 28rem;
   }
 
+  .hero-bg {
+    object-position: center 62%;
+  }
+
   .hero-overlay {
-    padding: 0.85rem 0.9rem 1rem;
+    padding: 0.85rem 0.85rem 1rem;
+  }
+
+  .hero-overlay::before {
+    top: 26%;
+    height: 46%;
+    width: min(96%, 24rem);
   }
 
   .hero-kbfc,
@@ -1829,21 +1864,27 @@ select {
   }
 
   .hero-headline {
-    max-width: 94vw;
-    margin-top: 0.35rem;
+    max-width: 100%;
+    margin-top: 0.45rem;
     margin-bottom: auto;
+    padding-inline: 0.25rem;
   }
 
   .hero-presents {
-    letter-spacing: 0.12em;
+    letter-spacing: 0.1em;
+  }
+
+  .hero-title-sponsor {
+    font-size: clamp(1.35rem, 9.5vw, 2.35rem);
+  }
+
+  .hero-masters {
+    font-size: clamp(1.15rem, 8vw, 1.95rem);
   }
 
   .hero-tournament {
-    white-space: normal;
-    max-width: 18ch;
-    margin-left: auto;
-    margin-right: auto;
-    line-height: 1.25;
+    max-width: 20ch;
+    font-size: clamp(0.72rem, 3.4vw, 0.92rem);
   }
 
   .hero-facts {
