@@ -44,7 +44,7 @@ export default function Home() {
               />
               <img
                 className="hero-qd"
-                src="/sponsors/qd-industries.webp"
+                src="/sponsors/qd-industries-white.webp"
                 alt="QD Industries — Title Sponsor"
                 width={220}
                 height={220}

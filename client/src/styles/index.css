@@ -234,11 +234,7 @@ select {
   height: auto;
   object-fit: contain;
   filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.4));
-}
-
-.hero-qd {
-  border-radius: 18px;
-  background: rgba(0, 16, 64, 0.35);
+  background: transparent;
 }
 
 .hero-headline {
@@ -2026,6 +2022,12 @@ select {
 .sponsor-title .sponsor-logo {
   width: 100%;
   max-width: 240px;
+  padding: 0.35rem;
+  background: transparent;
+}
+
+.sponsor-title .sponsor-logo img {
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.25));
 }
 
 .sponsor-badge {
@@ -2085,14 +2087,21 @@ select {
 
 .sponsor-card .sponsor-logo {
   aspect-ratio: 1 / 1;
-  background: var(--blue-deep);
+  background: transparent;
   border-radius: 12px;
+  padding: 0.65rem;
+}
+
+.sponsor-card .sponsor-logo.is-light {
+  /* White-on-transparent logos need a blue well to stay visible */
+  background: linear-gradient(180deg, var(--blue) 0%, var(--blue-deep) 100%);
 }
 
 .sponsor-card .sponsor-logo img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  padding: 0.15rem;
 }
 
 .sponsor-meta {

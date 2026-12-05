@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom';
 import { titleSponsor, partners } from '../data/sponsors.js';
 
-function Logo({ sponsor, eager }) {
+function Logo({ sponsor, eager, variant }) {
+  const src =
+    variant === 'light' && sponsor.imageOnLight ? sponsor.imageOnLight : sponsor.image;
   return (
-    <span className="sponsor-logo">
+    <span className={`sponsor-logo${sponsor.tone ? ` is-${sponsor.tone}` : ''}`}>
       <img
-        src={sponsor.image}
+        src={src}
         alt={sponsor.alt}
         width={sponsor.width}
         height={sponsor.height}
@@ -22,12 +24,12 @@ export default function Sponsors({ showAllLink = false }) {
       <div className="container">
         <div className="section-head reveal">
           <div>
-            <h2 id="sponsors-title">Our sponsors</h2>
+            <h2 id="sponsors-title">Our valued partners</h2>
             <p>Thank you to the partners who believe in community sports and make Masters Cup 2026 possible.</p>
           </div>
           {showAllLink && (
             <Link to="/sponsors" className="muted">
-              All sponsors →
+              All partners →
             </Link>
           )}
         </div>
@@ -48,7 +50,7 @@ export default function Sponsors({ showAllLink = false }) {
           {partners.map((sponsor, index) => (
             <li
               key={sponsor.id}
-              className="sponsor-card reveal"
+              className={`sponsor-card reveal${sponsor.tone ? ` is-${sponsor.tone}` : ''}`}
               style={{ '--reveal-delay': `${index * 60}ms` }}
             >
               <Logo sponsor={sponsor} />
