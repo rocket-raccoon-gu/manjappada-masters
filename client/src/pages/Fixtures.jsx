@@ -1,6 +1,9 @@
 import TournamentBracket from '../components/TournamentBracket.jsx';
+import useReveal from '../hooks/useReveal.js';
 
 export default function Fixtures() {
+  useReveal();
+
   return (
     <>
       <section className="section fixtures-intro">
