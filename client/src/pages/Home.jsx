@@ -34,13 +34,22 @@ export default function Home() {
             decoding="async"
           />
           <div className="hero-overlay">
-            <img
-              className="hero-kbfc"
-              src="/manjappada-kbfc-supporters-logo.png"
-              alt="Manjappada KBFC Supporters Club"
-              width={160}
-              height={160}
-            />
+            <div className="hero-logos">
+              <img
+                className="hero-kbfc"
+                src="/manjappada-kbfc-supporters-logo.png"
+                alt="Manjappada KBFC Supporters Club"
+                width={220}
+                height={220}
+              />
+              <img
+                className="hero-qd"
+                src="/sponsors/qd-industries.webp"
+                alt="QD Industries — Title Sponsor"
+                width={220}
+                height={220}
+              />
+            </div>
             <div className="hero-headline">
               <p className="hero-line hero-presents">Manjappada presents</p>
               <p className="hero-line hero-title-sponsor">QD Industries</p>

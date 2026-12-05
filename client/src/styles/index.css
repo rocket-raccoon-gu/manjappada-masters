@@ -220,11 +220,25 @@ select {
   pointer-events: none;
 }
 
-.hero-kbfc {
-  width: clamp(3.2rem, 8vw, 5.8rem);
+.hero-logos {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+}
+
+.hero-kbfc,
+.hero-qd {
+  width: clamp(6.25rem, 16vw, 12rem);
   height: auto;
-  align-self: flex-start;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.35));
+  object-fit: contain;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.4));
+}
+
+.hero-qd {
+  border-radius: 18px;
+  background: rgba(0, 16, 64, 0.35);
 }
 
 .hero-headline {
@@ -232,7 +246,7 @@ select {
   text-align: center;
   max-width: min(94vw, 40rem);
   margin: 0 auto auto;
-  padding-top: clamp(0.15rem, 1.2vw, 0.6rem);
+  padding-top: clamp(0.1rem, 0.8vw, 0.35rem);
 }
 
 .hero-line {
@@ -1792,6 +1806,11 @@ select {
 
   .hero-overlay {
     padding: 0.85rem 0.9rem 1rem;
+  }
+
+  .hero-kbfc,
+  .hero-qd {
+    width: clamp(5.25rem, 26vw, 7.5rem);
   }
 
   .hero-headline {
