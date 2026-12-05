@@ -274,10 +274,10 @@ select {
   z-index: 1;
   align-self: center;
   text-align: center;
-  max-width: min(92vw, 40rem);
+  max-width: min(96vw, 52rem);
   width: 100%;
-  margin: 0.15rem auto auto;
-  padding: 0.35rem 0.5rem 0.55rem;
+  margin: 0.1rem auto auto;
+  padding: 0.25rem 0.35rem 0.45rem;
   box-sizing: border-box;
 }
 
@@ -292,41 +292,41 @@ select {
 
 .hero-presents {
   font-family: var(--font-body);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  font-size: clamp(0.62rem, 1.5vw, 0.95rem);
-  color: rgba(255, 255, 255, 0.95);
-  margin-bottom: 0.3rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  font-size: clamp(0.78rem, 2vw, 1.2rem);
+  color: rgba(255, 255, 255, 0.96);
+  margin-bottom: 0.28rem;
 }
 
 .hero-title-sponsor {
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: 0.02em;
-  line-height: 0.95;
-  font-size: clamp(1.35rem, 5vw, 3.75rem);
+  line-height: 0.92;
+  font-size: clamp(1.85rem, 7vw, 5.1rem);
   color: var(--yellow-bright);
-  margin-bottom: 0.12rem;
+  margin-bottom: 0.08rem;
 }
 
 .hero-masters {
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: 0.02em;
-  line-height: 0.95;
-  font-size: clamp(1.2rem, 4vw, 2.9rem);
+  line-height: 0.92;
+  font-size: clamp(1.65rem, 6vw, 4.35rem);
   color: var(--white);
-  margin-bottom: 0.2rem;
+  margin-bottom: 0.22rem;
 }
 
 .hero-tournament {
-  font-family: var(--font-body);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  font-size: clamp(0.68rem, 1.6vw, 1.05rem);
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  font-size: clamp(0.95rem, 2.8vw, 1.85rem);
   color: #fff;
-  line-height: 1.25;
-  max-width: 28ch;
+  line-height: 1.15;
+  max-width: 34ch;
   margin-left: auto;
   margin-right: auto;
 }
@@ -1873,20 +1873,21 @@ select {
   }
 
   .hero-presents {
-    letter-spacing: 0.1em;
+    letter-spacing: 0.12em;
+    font-size: clamp(0.78rem, 3.6vw, 1rem);
   }
 
   .hero-title-sponsor {
-    font-size: clamp(1.35rem, 9.5vw, 2.35rem);
+    font-size: clamp(1.85rem, 11.5vw, 3rem);
   }
 
   .hero-masters {
-    font-size: clamp(1.15rem, 8vw, 1.95rem);
+    font-size: clamp(1.55rem, 10vw, 2.55rem);
   }
 
   .hero-tournament {
-    max-width: 20ch;
-    font-size: clamp(0.72rem, 3.4vw, 0.92rem);
+    max-width: 22ch;
+    font-size: clamp(0.95rem, 4.6vw, 1.25rem);
   }
 
   .hero-facts {
