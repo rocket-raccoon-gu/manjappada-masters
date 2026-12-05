@@ -2371,6 +2371,11 @@ select {
   overflow: hidden;
 }
 
+.bracket-section > .container {
+  width: min(100% - 1.25rem, 1440px);
+  max-width: none;
+}
+
 .bracket-section .section-head h2,
 .bracket-section .section-head p {
   color: var(--white);
@@ -2382,6 +2387,11 @@ select {
 
 .bracket-section-head {
   margin-bottom: 1.75rem;
+  scroll-margin-top: 5.5rem;
+}
+
+#tournament-fixtures-heading {
+  scroll-margin-top: 5.5rem;
 }
 
 .bracket-scroll {
@@ -2395,21 +2405,22 @@ select {
 .bracket-board {
   display: grid;
   grid-template-columns:
-    minmax(168px, 1fr)
-    28px
-    minmax(150px, 0.85fr)
-    28px
-    minmax(150px, 0.85fr)
-    minmax(190px, 1.05fr)
-    minmax(150px, 0.85fr)
-    28px
-    minmax(150px, 0.85fr)
-    28px
-    minmax(168px, 1fr);
+    minmax(148px, 1fr)
+    22px
+    minmax(132px, 0.85fr)
+    22px
+    minmax(132px, 0.85fr)
+    minmax(168px, 1.05fr)
+    minmax(132px, 0.85fr)
+    22px
+    minmax(132px, 0.85fr)
+    22px
+    minmax(148px, 1fr);
   align-items: stretch;
   gap: 0;
-  min-width: 1180px;
-  min-height: 640px;
+  min-width: 1100px;
+  width: 100%;
+  min-height: 620px;
   padding: 0.5rem 0.25rem 1rem;
 }
 
@@ -2518,7 +2529,7 @@ select {
 }
 
 .bracket-team-name {
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.15;
   white-space: nowrap;

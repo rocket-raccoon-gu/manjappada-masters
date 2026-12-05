@@ -84,7 +84,7 @@ export default function TournamentBracket() {
         <div className="section-head bracket-section-head reveal">
           <div>
             <h2 id="tournament-fixtures-heading">Tournament Fixtures</h2>
-            <p>Knockout path from Round of 16 to the Masters Cup Final.</p>
+            <p>Knockout path from Round of 16 to the Masters Cup Final. On smaller screens, swipe the bracket or use the stacked rounds below.</p>
           </div>
         </div>
 
