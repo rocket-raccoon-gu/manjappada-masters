@@ -2206,76 +2206,106 @@ select {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 1rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.1rem;
+  align-items: stretch;
 }
 
 .sponsor-card {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  padding: 0.55rem;
+  align-items: center;
+  gap: 0;
+  height: 100%;
+  padding: 0.85rem 0.75rem 1rem;
   background: var(--white);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  border: 1.5px solid rgba(212, 180, 0, 0.55);
+  border-radius: 16px;
+  box-shadow: 0 8px 22px rgba(0, 24, 104, 0.06);
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .sponsor-card:hover {
   transform: translateY(-3px);
   border-color: var(--yellow-deep);
-  box-shadow: 0 10px 24px rgba(0, 41, 156, 0.14);
+  box-shadow: 0 12px 28px rgba(0, 41, 156, 0.12);
 }
 
 .sponsor-card .sponsor-logo {
-  aspect-ratio: auto;
-  min-height: 9.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 100%;
+  height: 8.75rem;
+  min-height: 8.75rem;
+  margin: 0;
+  padding: 0.6rem 0.5rem;
   background: transparent;
   border-radius: 12px;
-  padding: 0.85rem 0.75rem;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .sponsor-card .sponsor-logo.is-light {
   /* White-on-transparent logos need a blue well to stay visible */
   background: linear-gradient(180deg, var(--blue) 0%, var(--blue-deep) 100%);
-  overflow: hidden;
 }
 
 .sponsor-card .sponsor-logo img {
+  display: block;
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: 12.5rem;
+  max-height: 7.4rem;
+  margin: 0 auto;
   object-fit: contain;
   object-position: center;
-  justify-self: center;
 }
 
 .sponsor-meta {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  padding: 0 0.2rem 0.25rem;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 4.35rem;
+  margin-top: 0.7rem;
+  padding: 0.7rem 0.4rem 0;
+  border-top: 1px solid rgba(212, 180, 0, 0.35);
   text-align: center;
 }
 
 .sponsor-meta strong {
-  color: var(--blue);
-  font-size: 0.95rem;
-  line-height: 1.2;
+  display: block;
+  width: 100%;
+  color: var(--blue-deep);
+  font-family: var(--font-body);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
 }
 
-.sponsor-meta span {
+.sponsor-meta .sponsor-role {
+  display: block;
+  width: 100%;
+  max-width: 12.5rem;
+  margin: 0 auto;
   color: var(--ink-soft);
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.35;
   text-transform: uppercase;
+  text-align: center;
+  text-wrap: balance;
 }
 
 @media (max-width: 980px) {
   .sponsor-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -2303,11 +2333,24 @@ select {
   }
 
   .sponsor-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
   }
 
   .sponsor-card {
-    padding: 0.4rem;
+    padding: 0.7rem 0.55rem 0.85rem;
+  }
+
+  .sponsor-card .sponsor-logo {
+    height: 7.5rem;
+    min-height: 7.5rem;
+  }
+
+  .sponsor-card .sponsor-logo img {
+    max-height: 6.2rem;
+  }
+
+  .sponsor-meta {
+    min-height: 4.5rem;
   }
 }

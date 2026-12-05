@@ -22,11 +22,11 @@ export const partners = [
   {
     id: 'panoor-premium',
     name: 'Panoor Premium',
-    tier: 'Restaurant Partner',
+    tier: 'Elite Partner',
     image: '/sponsors/panoor-premium.webp',
     width: 784,
     height: 890,
-    alt: 'Panoor Premium logo — Restaurant Partner',
+    alt: 'Panoor Premium logo — Elite Partner',
   },
   {
     id: 'nivia',
@@ -41,11 +41,11 @@ export const partners = [
   {
     id: 'baladna',
     name: 'Baladna',
-    tier: 'Refreshment Partner',
+    tier: 'Our Energy Partner',
     image: '/sponsors/baladna.webp',
     width: 700,
     height: 555,
-    alt: 'Baladna logo — Refreshment Partner',
+    alt: 'Baladna logo — Our Energy Partner',
   },
   {
     id: 'wheelmate-yokohama',

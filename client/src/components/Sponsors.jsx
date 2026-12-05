@@ -56,7 +56,7 @@ export default function Sponsors({ showAllLink = false }) {
               <Logo sponsor={sponsor} />
               <div className="sponsor-meta">
                 <strong>{sponsor.name}</strong>
-                <span>{sponsor.tier}</span>
+                <span className="sponsor-role">{sponsor.tier}</span>
               </div>
             </li>
           ))}
