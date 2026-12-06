@@ -16,12 +16,13 @@ export default function MatchSchedule({ compact = false } = {}) {
     <section
       className={`section match-schedule-section ${compact ? 'is-compact' : ''}`}
       id="match-schedule"
-      aria-labelledby="match-schedule-heading"
+      aria-labelledby={compact ? undefined : 'match-schedule-heading'}
+      aria-label={compact ? 'Match schedule' : undefined}
     >
       <div className="container">
         <div className="section-head match-schedule-head reveal">
           <div>
-            <h2 id="match-schedule-heading">{compact ? 'Our plan' : 'Match Schedule'}</h2>
+            {!compact && <h2 id="match-schedule-heading">Match Schedule</h2>}
             <p className="match-schedule-note">{note}</p>
             <p className="muted">11 December 2026 · Asia/Qatar</p>
           </div>

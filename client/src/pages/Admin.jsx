@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, getAdminToken, setAdminToken } from '../api';
+import DrawWheel from '../components/DrawWheel.jsx';
 import { notifyBracketUpdated } from '../hooks/useLiveBracket.js';
 
 export default function Admin() {
@@ -608,6 +609,22 @@ function BracketManager({ teams, bracket, busy, onDraw, onAssign, onUpdateMatch,
           </p>
         )}
       </div>
+
+      <DrawWheel
+        teams={teams}
+        bracket={bracket}
+        busy={busy}
+        onPick={onUpdateMatch}
+        onClearSlots={() =>
+          onAssign(
+            Array.from({ length: 8 }, (_, position) => ({
+              position,
+              team_a_id: null,
+              team_b_id: null,
+            }))
+          )
+        }
+      />
 
       <div className="register-panel">
         <h2>Assign Round of 16</h2>
