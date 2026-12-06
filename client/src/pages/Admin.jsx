@@ -625,6 +625,14 @@ const BRACKET_ROUND_LABELS = {
   F: 'Final',
 };
 
+function bracketMatchTitle(match) {
+  if (match.round_label) {
+    return match.subtitle ? `${match.round_label} (${match.subtitle})` : match.round_label;
+  }
+  if (match.round === 'F' && match.position === 1) return 'Losers Final (3rd Place)';
+  return BRACKET_ROUND_LABELS[match.round] || match.round;
+}
+
 function BracketManager({
   teams,
   bracket,
@@ -664,12 +672,23 @@ function BracketManager({
     .filter((m) => m.round !== 'R16')
     .sort((a, b) => {
       const order = { QF: 1, SF: 2, F: 3 };
-      return (order[a.round] || 9) - (order[b.round] || 9) || a.position - b.position;
+      const byRound = (order[a.round] || 9) - (order[b.round] || 9);
+      if (byRound) return byRound;
+      // M15 (F pos 1) before M16 (F pos 0) in the editor list
+      if (a.round === 'F' && b.round === 'F') {
+        return (a.match_no || '').localeCompare(b.match_no || '', undefined, { numeric: true });
+      }
+      return a.position - b.position;
     });
 
   const allMatches = (bracket.matches || []).slice().sort((a, b) => {
     const order = { R16: 0, QF: 1, SF: 2, F: 3 };
-    return (order[a.round] || 9) - (order[b.round] || 9) || a.position - b.position;
+    const byRound = (order[a.round] || 9) - (order[b.round] || 9);
+    if (byRound) return byRound;
+    if (a.round === 'F' && b.round === 'F') {
+      return (a.match_no || '').localeCompare(b.match_no || '', undefined, { numeric: true });
+    }
+    return a.position - b.position;
   });
 
   return (
@@ -875,8 +894,7 @@ function BracketMatchEditor({ match, busy, onSave }) {
       }}
     >
       <h4>
-        {match.match_no || `Match ${match.position + 1}`} ·{' '}
-        {BRACKET_ROUND_LABELS[match.round] || match.round}
+        {match.match_no || `Match ${match.position + 1}`} · {bracketMatchTitle(match)}
       </h4>
       <p className="muted">
         {match.team_a?.name || 'TBD'} vs {match.team_b?.name || 'TBD'}

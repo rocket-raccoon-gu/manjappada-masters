@@ -6,7 +6,7 @@ const publicRouter = Router();
 const adminRouter = Router();
 
 const BRACKET_ROUNDS = ['R16', 'QF', 'SF', 'F'];
-const ROUND_SIZES = { R16: 8, QF: 4, SF: 2, F: 1 };
+const ROUND_SIZES = { R16: 8, QF: 4, SF: 2, F: 2 }; // F0 Final, F1 Losers Final
 
 function nextSlot(round, position) {
   if (round === 'R16') {
@@ -17,6 +17,13 @@ function nextSlot(round, position) {
   }
   if (round === 'SF') {
     return { round: 'F', position: 0, side: position % 2 === 0 ? 'a' : 'b' };
+  }
+  return null;
+}
+
+function loserSlot(round, position) {
+  if (round === 'SF') {
+    return { round: 'F', position: 1, side: position % 2 === 0 ? 'a' : 'b' };
   }
   return null;
 }
@@ -160,56 +167,89 @@ async function clearSideAndCascade(match, side, previousTeamId) {
       { id: match.id }
     );
   }
-  const nxt = nextSlot(match.round, match.position);
-  if (!nxt) return;
-  const nextMatch = await getMatchBySlot(nxt.round, nxt.position);
-  if (!nextMatch) return;
-  const col = nxt.side === 'a' ? 'team_a_id' : 'team_b_id';
-  if (nextMatch[col] === previousTeamId) {
-    await query(`UPDATE bracket_matches SET \`${col}\` = NULL WHERE id = :id`, { id: nextMatch.id });
-    const refreshed = await getMatch(nextMatch.id);
-    await clearSideAndCascade(refreshed, nxt.side, previousTeamId);
+  for (const dest of [nextSlot(match.round, match.position), loserSlot(match.round, match.position)]) {
+    if (!dest) continue;
+    const nextMatch = await getMatchBySlot(dest.round, dest.position);
+    if (!nextMatch) continue;
+    const col = dest.side === 'a' ? 'team_a_id' : 'team_b_id';
+    if (nextMatch[col] === previousTeamId) {
+      await query(`UPDATE bracket_matches SET \`${col}\` = NULL WHERE id = :id`, { id: nextMatch.id });
+      const refreshed = await getMatch(nextMatch.id);
+      await clearSideAndCascade(refreshed, dest.side, previousTeamId);
+    }
   }
 }
 
-async function propagateWinner(match, winnerId) {
-  const nxt = nextSlot(match.round, match.position);
-  if (!nxt) return;
-  const nextMatch = await getMatchBySlot(nxt.round, nxt.position);
+async function placeTeamInSlot(dest, teamId) {
+  if (!dest || !teamId) return;
+  const nextMatch = await getMatchBySlot(dest.round, dest.position);
   if (!nextMatch) return;
-  const col = nxt.side === 'a' ? 'team_a_id' : 'team_b_id';
+  const col = dest.side === 'a' ? 'team_a_id' : 'team_b_id';
   const previous = nextMatch[col];
-  await query(`UPDATE bracket_matches SET \`${col}\` = :winnerId WHERE id = :id`, {
-    winnerId,
+  await query(`UPDATE bracket_matches SET \`${col}\` = :teamId WHERE id = :id`, {
+    teamId,
     id: nextMatch.id,
   });
-  if (previous && previous !== winnerId) {
+  if (previous && previous !== teamId) {
     await query(
       `UPDATE bracket_matches SET score_a = NULL, score_b = NULL, winner_id = NULL WHERE id = :id`,
       { id: nextMatch.id }
     );
-    const further = nextSlot(nextMatch.round, nextMatch.position);
-    if (further) {
+    for (const further of [nextSlot(nextMatch.round, nextMatch.position), loserSlot(nextMatch.round, nextMatch.position)]) {
+      if (!further) continue;
       const furtherMatch = await getMatchBySlot(further.round, further.position);
-      if (furtherMatch) {
-        const fCol = further.side === 'a' ? 'team_a_id' : 'team_b_id';
-        if (furtherMatch[fCol] === previous) {
-          await clearSideAndCascade(furtherMatch, further.side, previous);
-        }
+      if (!furtherMatch) continue;
+      const fCol = further.side === 'a' ? 'team_a_id' : 'team_b_id';
+      if (furtherMatch[fCol] === previous) {
+        await clearSideAndCascade(furtherMatch, further.side, previous);
       }
     }
+  }
+}
+
+async function propagateWinner(match, winnerId) {
+  await placeTeamInSlot(nextSlot(match.round, match.position), winnerId);
+  const lose = loserSlot(match.round, match.position);
+  if (lose && winnerId) {
+    const loserId =
+      match.team_a_id === winnerId
+        ? match.team_b_id
+        : match.team_b_id === winnerId
+          ? match.team_a_id
+          : null;
+    await placeTeamInSlot(lose, loserId);
   }
 }
 
 async function clearPropagatedWinner(match, previousWinnerId) {
   if (!previousWinnerId) return;
   const nxt = nextSlot(match.round, match.position);
-  if (!nxt) return;
-  const nextMatch = await getMatchBySlot(nxt.round, nxt.position);
-  if (!nextMatch) return;
-  const col = nxt.side === 'a' ? 'team_a_id' : 'team_b_id';
-  if (nextMatch[col] === previousWinnerId) {
-    await clearSideAndCascade(nextMatch, nxt.side, previousWinnerId);
+  if (nxt) {
+    const nextMatch = await getMatchBySlot(nxt.round, nxt.position);
+    if (nextMatch) {
+      const col = nxt.side === 'a' ? 'team_a_id' : 'team_b_id';
+      if (nextMatch[col] === previousWinnerId) {
+        await clearSideAndCascade(nextMatch, nxt.side, previousWinnerId);
+      }
+    }
+  }
+  const lose = loserSlot(match.round, match.position);
+  if (lose) {
+    const previousLoser =
+      match.team_a_id === previousWinnerId
+        ? match.team_b_id
+        : match.team_b_id === previousWinnerId
+          ? match.team_a_id
+          : null;
+    if (previousLoser) {
+      const loseMatch = await getMatchBySlot(lose.round, lose.position);
+      if (loseMatch) {
+        const col = lose.side === 'a' ? 'team_a_id' : 'team_b_id';
+        if (loseMatch[col] === previousLoser) {
+          await clearSideAndCascade(loseMatch, lose.side, previousLoser);
+        }
+      }
+    }
   }
 }
 
@@ -452,7 +492,7 @@ adminRouter.patch('/matches/:id', async (req, res, next) => {
 
     const updated = await getMatch(id);
     if (previousWinner && previousWinner !== updated.winner_id) {
-      await clearPropagatedWinner(updated, previousWinner);
+      await clearPropagatedWinner(match, previousWinner);
     }
     if (updated.winner_id) {
       await propagateWinner(updated, updated.winner_id);

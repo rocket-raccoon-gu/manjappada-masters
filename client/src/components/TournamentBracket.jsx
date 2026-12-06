@@ -14,7 +14,12 @@ function TeamSide({ team, score, isWinner, align = 'left' }) {
   const name = team?.name || 'TBD';
   const logo = team?.logo;
   const initials = team?.placeholder
-    ? String(name).replace(/Winner\s+/i, 'W').replace(/\s+/g, '').slice(0, 3).toUpperCase() || 'T'
+    ? String(name)
+        .replace(/Winner\s+/i, 'W')
+        .replace(/Loser\s+/i, 'L')
+        .replace(/\s+/g, '')
+        .slice(0, 3)
+        .toUpperCase() || 'T'
     : (team?.name || 'TBD').slice(0, 3).toUpperCase();
 
   return (
@@ -38,19 +43,27 @@ function TeamSide({ team, score, isWinner, align = 'left' }) {
   );
 }
 
-function MatchCard({ match, mirror = false }) {
+function MatchCard({ match, mirror = false, variant = '' }) {
   if (!match) {
     return <div className="bracket-match is-empty" aria-hidden="true" />;
   }
   const aWins = match.winner_id && match.team_a_id && match.winner_id === match.team_a_id;
   const bWins = match.winner_id && match.team_b_id && match.winner_id === match.team_b_id;
   const timeLabel = formatKickoffDisplay(match.kickoff_at);
+  const subtitle = match.subtitle || null;
 
   return (
     <article
-      className={`bracket-match ${mirror ? 'is-mirror' : ''} ${match.placeholder ? 'is-placeholder' : ''}`}
+      className={`bracket-match ${mirror ? 'is-mirror' : ''} ${
+        match.placeholder ? 'is-placeholder' : ''
+      } ${variant ? `is-${variant}` : ''}`}
     >
-      {match.match_no && <div className="bracket-match-no">{match.match_no}</div>}
+      {match.match_no && (
+        <div className="bracket-match-no">
+          {match.match_no}
+          {subtitle ? <span className="bracket-match-sub">{subtitle}</span> : null}
+        </div>
+      )}
       <TeamSide team={match.team_a} score={match.score_a} isWinner={aWins} align={mirror ? 'right' : 'left'} />
       <TeamSide team={match.team_b} score={match.score_b} isWinner={bWins} align={mirror ? 'right' : 'left'} />
       <p className="bracket-meta">
@@ -76,7 +89,9 @@ export default function TournamentBracket({ showHeading = true } = {}) {
   const r16 = byRound(matches, 'R16');
   const qf = byRound(matches, 'QF');
   const sf = byRound(matches, 'SF');
-  const final = byRound(matches, 'F')[0];
+  const finals = byRound(matches, 'F');
+  const final = finals.find((m) => m.position === 0) || finals[0];
+  const losersFinal = finals.find((m) => m.position === 1);
 
   const leftR16 = r16.filter((m) => m.position < 4);
   const rightR16 = r16.filter((m) => m.position >= 4);
@@ -151,6 +166,12 @@ export default function TournamentBracket({ showHeading = true } = {}) {
                       height={138}
                     />
                     <MatchCard match={final} />
+                    {losersFinal ? (
+                      <div className="bracket-losers-final">
+                        <p className="bracket-losers-label">Losers Final · 3rd Place</p>
+                        <MatchCard match={losersFinal} variant="losers-final" />
+                      </div>
+                    ) : null}
                   </div>
                 </div>
 
@@ -187,20 +208,27 @@ export default function TournamentBracket({ showHeading = true } = {}) {
 
             <div className="bracket-mobile-stack reveal">
               {[
-                ['R16', r16],
-                ['QF', qf],
-                ['SF', sf],
-                ['F', final ? [final] : []],
-              ].map(([round, list]) => (
-                <div className="bracket-mobile-round" key={round}>
-                  <h3>{ROUND_LABELS[round]}</h3>
-                  <div className="bracket-mobile-list">
-                    {list.map((match) => (
-                      <MatchCard key={match.match_no || match.id} match={match} />
-                    ))}
+                ['R16', ROUND_LABELS.R16, r16],
+                ['QF', ROUND_LABELS.QF, qf],
+                ['SF', ROUND_LABELS.SF, sf],
+                ['LF', 'Losers Final · 3rd Place', losersFinal ? [losersFinal] : []],
+                ['F', ROUND_LABELS.F, final ? [final] : []],
+              ]
+                .filter(([, , list]) => list.length)
+                .map(([key, label, list]) => (
+                  <div className="bracket-mobile-round" key={key}>
+                    <h3>{label}</h3>
+                    <div className="bracket-mobile-list">
+                      {list.map((match) => (
+                        <MatchCard
+                          key={match.match_no || match.id}
+                          match={match}
+                          variant={match.position === 1 && match.round === 'F' ? 'losers-final' : ''}
+                        />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
             </div>
           </>
         )}

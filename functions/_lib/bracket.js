@@ -11,7 +11,8 @@ export const ROUND_SIZES = {
   R16: 8,
   QF: 4,
   SF: 2,
-  F: 1,
+  // F position 0 = Final (M16); F position 1 = Losers Final / 3rd Place (M15)
+  F: 2,
 };
 
 /** Map a finished match to the next-round slot that receives its winner. */
@@ -24,6 +25,14 @@ export function nextSlot(round, position) {
   }
   if (round === 'SF') {
     return { round: 'F', position: 0, side: position % 2 === 0 ? 'a' : 'b' };
+  }
+  return null;
+}
+
+/** Semi-final losers feed the 3rd-place match (F position 1 / M15). */
+export function loserSlot(round, position) {
+  if (round === 'SF') {
+    return { round: 'F', position: 1, side: position % 2 === 0 ? 'a' : 'b' };
   }
   return null;
 }

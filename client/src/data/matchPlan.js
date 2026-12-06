@@ -1,6 +1,6 @@
 /**
  * Official Masters Cup match plan (11 Dec 2026, Asia/Qatar).
- * Image labels the Final as M16 and skips M15 — kept as-is.
+ * Final stays M16; M15 is Losers Final (3rd Place) between SF losers.
  */
 export const TOURNAMENT_DATE = '2026-12-11';
 export const SCHEDULE_NOTE = '5 minutes gap between all matches';
@@ -20,6 +20,18 @@ export const MATCH_PLAN = [
   { match_no: 'M12', round: 'QF', position: 3, round_label: 'Quarter-final', kickoff_at: '2026-12-11 19:50:00', slot_min: 25, feeder_a: 'M7', feeder_b: 'M8' },
   { match_no: 'M13', round: 'SF', position: 0, round_label: 'Semi-final', kickoff_at: '2026-12-11 20:25:00', slot_min: 30, feeder_a: 'M9', feeder_b: 'M10' },
   { match_no: 'M14', round: 'SF', position: 1, round_label: 'Semi-final', kickoff_at: '2026-12-11 21:05:00', slot_min: 30, feeder_a: 'M11', feeder_b: 'M12' },
+  {
+    match_no: 'M15',
+    round: 'F',
+    position: 1,
+    round_label: 'Losers Final',
+    subtitle: '3rd Place',
+    kickoff_at: '2026-12-11 21:40:00',
+    slot_min: 10,
+    feeder_a: 'M13',
+    feeder_b: 'M14',
+    feeder_kind: 'loser',
+  },
   { match_no: 'M16', round: 'F', position: 0, round_label: 'Final', kickoff_at: '2026-12-11 21:55:00', slot_min: 30, feeder_a: 'M13', feeder_b: 'M14' },
 ];
 
@@ -40,6 +52,12 @@ export function formatKickoffDisplay(value) {
   return `${hour}:${minute} ${ampm}`;
 }
 
+function feederLabel(plan, feeder) {
+  if (!feeder) return 'TBD';
+  const kind = plan?.feeder_kind === 'loser' ? 'Loser' : 'Winner';
+  return `${kind} ${feeder}`;
+}
+
 export function fixtureLabel(match, plan) {
   const row = plan || planForSlot(match.round, match.position);
   const a = match.team_a?.name;
@@ -50,8 +68,8 @@ export function fixtureLabel(match, plan) {
     const right = b || row?.team_b_label || 'TBD';
     return `${left} v ${right}`;
   }
-  const left = a || (row?.feeder_a ? `Winner ${row.feeder_a}` : 'TBD');
-  const right = b || (row?.feeder_b ? `Winner ${row.feeder_b}` : 'TBD');
+  const left = a || feederLabel(row, row?.feeder_a);
+  const right = b || feederLabel(row, row?.feeder_b);
   return `${left} v ${right}`;
 }
 
@@ -67,8 +85,10 @@ export function enrichMatchesWithPlan(matches) {
       round: plan.round,
       position: plan.position,
       round_label: plan.round_label,
+      subtitle: plan.subtitle || existing.subtitle || null,
       feeder_a: plan.feeder_a,
       feeder_b: plan.feeder_b,
+      feeder_kind: plan.feeder_kind || 'winner',
     };
     if (plan.round === 'R16') {
       if (!merged.team_a) {
@@ -81,7 +101,7 @@ export function enrichMatchesWithPlan(matches) {
       if (!merged.team_a) {
         merged.team_a = {
           id: null,
-          name: `Winner ${plan.feeder_a}`,
+          name: feederLabel(plan, plan.feeder_a),
           logo: null,
           placeholder: true,
         };
@@ -89,7 +109,7 @@ export function enrichMatchesWithPlan(matches) {
       if (!merged.team_b) {
         merged.team_b = {
           id: null,
-          name: `Winner ${plan.feeder_b}`,
+          name: feederLabel(plan, plan.feeder_b),
           logo: null,
           placeholder: true,
         };
