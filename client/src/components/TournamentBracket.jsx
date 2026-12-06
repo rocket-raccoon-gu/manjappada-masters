@@ -1,5 +1,6 @@
 import useReveal from '../hooks/useReveal.js';
 import useLiveBracket from '../hooks/useLiveBracket.js';
+import { enrichMatchesWithPlan, formatKickoffDisplay } from '../data/matchPlan.js';
 
 const ROUND_LABELS = {
   R16: 'Round of 16',
@@ -8,75 +9,12 @@ const ROUND_LABELS = {
   F: 'Final',
 };
 
-const ROUND_SIZES = { R16: 8, QF: 4, SF: 2, F: 1 };
-
-function placeholderTeam(n) {
-  return { id: null, name: `Team ${n}`, logo: null, placeholder: true };
-}
-
-/** Fill missing slots so the board always shows a full 16-team bracket. */
-function withPlaceholders(matches) {
-  const byKey = new Map((matches || []).map((m) => [`${m.round}:${m.position}`, m]));
-  const out = [];
-  let teamCounter = 1;
-
-  for (const round of ['R16', 'QF', 'SF', 'F']) {
-    for (let position = 0; position < ROUND_SIZES[round]; position += 1) {
-      const existing = byKey.get(`${round}:${position}`);
-      if (existing && (existing.team_a || existing.team_b || existing.id)) {
-        out.push({
-          ...existing,
-          team_a:
-            existing.team_a ||
-            (round === 'R16' ? placeholderTeam(position * 2 + 1) : null),
-          team_b:
-            existing.team_b ||
-            (round === 'R16' ? placeholderTeam(position * 2 + 2) : null),
-        });
-        if (round === 'R16') teamCounter = Math.max(teamCounter, position * 2 + 3);
-        continue;
-      }
-
-      if (round === 'R16') {
-        out.push({
-          id: `placeholder-r16-${position}`,
-          round,
-          position,
-          team_a: placeholderTeam(teamCounter++),
-          team_b: placeholderTeam(teamCounter++),
-          score_a: null,
-          score_b: null,
-          winner_id: null,
-          kickoff_at: null,
-          venue: null,
-          placeholder: true,
-        });
-      } else {
-        out.push({
-          id: `placeholder-${round}-${position}`,
-          round,
-          position,
-          team_a: null,
-          team_b: null,
-          score_a: null,
-          score_b: null,
-          winner_id: null,
-          kickoff_at: null,
-          venue: null,
-          placeholder: true,
-        });
-      }
-    }
-  }
-  return out;
-}
-
 function TeamSide({ team, score, isWinner, align = 'left' }) {
   const isPlaceholder = Boolean(team?.placeholder) || !team;
   const name = team?.name || 'TBD';
   const logo = team?.logo;
   const initials = team?.placeholder
-    ? String(name).replace(/\D/g, '') || 'T'
+    ? String(name).replace(/Winner\s+/i, 'W').replace(/\s+/g, '').slice(0, 3).toUpperCase() || 'T'
     : (team?.name || 'TBD').slice(0, 3).toUpperCase();
 
   return (
@@ -106,20 +44,20 @@ function MatchCard({ match, mirror = false }) {
   }
   const aWins = match.winner_id && match.team_a_id && match.winner_id === match.team_a_id;
   const bWins = match.winner_id && match.team_b_id && match.winner_id === match.team_b_id;
+  const timeLabel = formatKickoffDisplay(match.kickoff_at);
 
   return (
     <article
       className={`bracket-match ${mirror ? 'is-mirror' : ''} ${match.placeholder ? 'is-placeholder' : ''}`}
     >
+      {match.match_no && <div className="bracket-match-no">{match.match_no}</div>}
       <TeamSide team={match.team_a} score={match.score_a} isWinner={aWins} align={mirror ? 'right' : 'left'} />
       <TeamSide team={match.team_b} score={match.score_b} isWinner={bWins} align={mirror ? 'right' : 'left'} />
-      {(match.kickoff_at || match.venue) && (
-        <p className="bracket-meta">
-          {match.kickoff_at ? String(match.kickoff_at).replace('T', ' ').slice(0, 16) : ''}
-          {match.kickoff_at && match.venue ? ' · ' : ''}
-          {match.venue || ''}
-        </p>
-      )}
+      <p className="bracket-meta">
+        {timeLabel !== '—' ? timeLabel : ''}
+        {timeLabel !== '—' && match.slot_min != null ? ` · ${match.slot_min} min` : ''}
+        {match.venue ? `${timeLabel !== '—' || match.slot_min != null ? ' · ' : ''}${match.venue}` : ''}
+      </p>
     </article>
   );
 }
@@ -132,10 +70,8 @@ function byRound(matches, round) {
 
 export default function TournamentBracket({ showHeading = true } = {}) {
   const { data, loading, error } = useLiveBracket();
-  // Re-bind reveal observers after async bracket content mounts (parent pages
-  // that call useReveal alone won't re-run when this component finishes loading).
   useReveal();
-  const matches = withPlaceholders(data?.matches || []);
+  const matches = enrichMatchesWithPlan(data?.matches || []);
 
   const r16 = byRound(matches, 'R16');
   const qf = byRound(matches, 'QF');
@@ -179,7 +115,7 @@ export default function TournamentBracket({ showHeading = true } = {}) {
                   <h3 className="bracket-round-label">{ROUND_LABELS.R16}</h3>
                   <div className="bracket-stack">
                     {leftR16.map((match) => (
-                      <MatchCard key={match.id} match={match} />
+                      <MatchCard key={match.match_no || match.id} match={match} />
                     ))}
                   </div>
                 </div>
@@ -190,7 +126,7 @@ export default function TournamentBracket({ showHeading = true } = {}) {
                   <h3 className="bracket-round-label">{ROUND_LABELS.QF}</h3>
                   <div className="bracket-stack bracket-stack-qf">
                     {leftQf.map((match) => (
-                      <MatchCard key={match.id} match={match} />
+                      <MatchCard key={match.match_no || match.id} match={match} />
                     ))}
                   </div>
                 </div>
@@ -231,7 +167,7 @@ export default function TournamentBracket({ showHeading = true } = {}) {
                   <h3 className="bracket-round-label">{ROUND_LABELS.QF}</h3>
                   <div className="bracket-stack bracket-stack-qf">
                     {rightQf.map((match) => (
-                      <MatchCard key={match.id} match={match} mirror />
+                      <MatchCard key={match.match_no || match.id} match={match} mirror />
                     ))}
                   </div>
                 </div>
@@ -242,7 +178,7 @@ export default function TournamentBracket({ showHeading = true } = {}) {
                   <h3 className="bracket-round-label">{ROUND_LABELS.R16}</h3>
                   <div className="bracket-stack">
                     {rightR16.map((match) => (
-                      <MatchCard key={match.id} match={match} mirror />
+                      <MatchCard key={match.match_no || match.id} match={match} mirror />
                     ))}
                   </div>
                 </div>
@@ -260,7 +196,7 @@ export default function TournamentBracket({ showHeading = true } = {}) {
                   <h3>{ROUND_LABELS[round]}</h3>
                   <div className="bracket-mobile-list">
                     {list.map((match) => (
-                      <MatchCard key={match.id} match={match} />
+                      <MatchCard key={match.match_no || match.id} match={match} />
                     ))}
                   </div>
                 </div>

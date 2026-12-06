@@ -5,6 +5,7 @@ import useReveal from '../hooks/useReveal.js';
 import Sponsors from '../components/Sponsors.jsx';
 import TournamentReel from '../components/TournamentReel.jsx';
 import TournamentBracket from '../components/TournamentBracket.jsx';
+import MatchSchedule from '../components/MatchSchedule.jsx';
 import HeroCountdown from '../components/HeroCountdown.jsx';
 import { isRegistrationAccepting } from '../utils/registration.js';
 
@@ -96,6 +97,8 @@ export default function Home() {
       <TournamentReel />
 
       <TournamentBracket />
+
+      <MatchSchedule compact />
 
       <Sponsors showAllLink />
     </>

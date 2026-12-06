@@ -739,6 +739,7 @@ function BracketMatchEditor({ match, busy, onSave }) {
   const [scoreB, setScoreB] = useState(match.score_b ?? '');
   const [winnerId, setWinnerId] = useState(match.winner_id || '');
   const [kickoff, setKickoff] = useState(toBracketDatetimeLocal(match.kickoff_at));
+  const [slotMin, setSlotMin] = useState(match.slot_min ?? '');
   const [venue, setVenue] = useState(match.venue || '');
 
   useEffect(() => {
@@ -746,6 +747,7 @@ function BracketMatchEditor({ match, busy, onSave }) {
     setScoreB(match.score_b ?? '');
     setWinnerId(match.winner_id || '');
     setKickoff(toBracketDatetimeLocal(match.kickoff_at));
+    setSlotMin(match.slot_min ?? '');
     setVenue(match.venue || '');
   }, [match]);
 
@@ -764,12 +766,14 @@ function BracketMatchEditor({ match, busy, onSave }) {
           score_b: scoreB === '' ? null : Number(scoreB),
           winner_id: winnerId === '' ? null : Number(winnerId),
           kickoff_at: kickoff || null,
+          slot_min: slotMin === '' ? null : Number(slotMin),
           venue: venue || null,
         });
       }}
     >
       <h4>
-        {BRACKET_ROUND_LABELS[match.round] || match.round} · Match {match.position + 1}
+        {match.match_no || `Match ${match.position + 1}`} ·{' '}
+        {BRACKET_ROUND_LABELS[match.round] || match.round}
       </h4>
       <p className="muted">
         {match.team_a?.name || 'TBD'} vs {match.team_b?.name || 'TBD'}
@@ -812,6 +816,16 @@ function BracketMatchEditor({ match, busy, onSave }) {
             type="datetime-local"
             value={kickoff}
             onChange={(e) => setKickoff(e.target.value)}
+          />
+        </label>
+        <label>
+          Slot (min)
+          <input
+            type="number"
+            min="0"
+            value={slotMin}
+            onChange={(e) => setSlotMin(e.target.value)}
+            placeholder="20"
           />
         </label>
         <label className="form-span">

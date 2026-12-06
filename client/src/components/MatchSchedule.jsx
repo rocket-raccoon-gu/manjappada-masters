@@ -1,0 +1,73 @@
+import { Link } from 'react-router-dom';
+import useLiveBracket from '../hooks/useLiveBracket.js';
+import {
+  SCHEDULE_NOTE,
+  enrichMatchesWithPlan,
+  formatKickoffDisplay,
+} from '../data/matchPlan.js';
+
+export default function MatchSchedule({ compact = false } = {}) {
+  const { data, loading, error } = useLiveBracket();
+  const rows = enrichMatchesWithPlan(data?.matches || []);
+  const note = data?.schedule_note || SCHEDULE_NOTE;
+  const visible = compact ? rows.slice(0, 5) : rows;
+
+  return (
+    <section
+      className={`section match-schedule-section ${compact ? 'is-compact' : ''}`}
+      id="match-schedule"
+      aria-labelledby="match-schedule-heading"
+    >
+      <div className="container">
+        <div className="section-head match-schedule-head reveal">
+          <div>
+            <h2 id="match-schedule-heading">{compact ? 'Our plan' : 'Match Schedule'}</h2>
+            <p className="match-schedule-note">{note}</p>
+            <p className="muted">11 December 2026 · Asia/Qatar</p>
+          </div>
+          {compact && (
+            <Link to="/fixtures#match-schedule" className="muted">
+              Full schedule →
+            </Link>
+          )}
+        </div>
+
+        {loading && <div className="state-box">Loading schedule…</div>}
+        {error && <div className="error-box">{error}</div>}
+
+        {!loading && !error && (
+          <div className="match-schedule-wrap reveal">
+            <table className="match-schedule-table">
+              <thead>
+                <tr>
+                  <th>Match No</th>
+                  <th>Round</th>
+                  <th>Fixture</th>
+                  <th>Kick-off</th>
+                  <th className="num">Slot (min)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((row) => (
+                  <tr key={row.match_no || `${row.round}-${row.position}`}>
+                    <td className="match-no">{row.match_no}</td>
+                    <td>{row.round_label || row.round}</td>
+                    <td className="fixture-cell">{row.fixture_label}</td>
+                    <td>{formatKickoffDisplay(row.kickoff_at)}</td>
+                    <td className="num">{row.slot_min ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {compact && rows.length > visible.length && (
+              <p className="muted match-schedule-more">
+                Showing first {visible.length} of {rows.length} matches ·{' '}
+                <Link to="/fixtures#match-schedule">See full plan</Link>
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

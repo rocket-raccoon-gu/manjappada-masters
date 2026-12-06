@@ -8,18 +8,21 @@ import {
   shuffle,
   emptyBracketSlots,
 } from './bracket.js';
+import { MATCH_PLAN, planForSlot, SCHEDULE_NOTE } from './matchPlan.js';
 
 const MATCH_SELECT = `
   SELECT
     m.id,
     m.round,
     m.position,
+    m.match_no,
     m.team_a_id,
     m.team_b_id,
     m.score_a,
     m.score_b,
     m.winner_id,
     m.kickoff_at,
+    m.slot_min,
     m.venue,
     ta.team_name AS team_a_name,
     ta.team_logo AS team_a_logo,
@@ -33,6 +36,11 @@ const MATCH_SELECT = `
   LEFT JOIN team_registrations tw ON tw.id = m.winner_id
 `;
 
+async function columnExists(db, table, column) {
+  const { results } = await db.prepare(`PRAGMA table_info(${table})`).all();
+  return (results || []).some((row) => row.name === column);
+}
+
 /** Create table via the Pages D1 binding when wrangler migration couldn't run. */
 export async function ensureBracketSchema(db) {
   await db
@@ -41,18 +49,28 @@ export async function ensureBracketSchema(db) {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         round TEXT NOT NULL CHECK (round IN ('R16', 'QF', 'SF', 'F')),
         position INTEGER NOT NULL,
+        match_no TEXT NULL,
         team_a_id INTEGER NULL,
         team_b_id INTEGER NULL,
         score_a INTEGER NULL,
         score_b INTEGER NULL,
         winner_id INTEGER NULL,
         kickoff_at TEXT NULL,
+        slot_min INTEGER NULL,
         venue TEXT NULL,
         updated_at TEXT DEFAULT (datetime('now')),
         UNIQUE (round, position)
       )`
     )
     .run();
+
+  if (!(await columnExists(db, 'bracket_matches', 'match_no'))) {
+    await db.prepare(`ALTER TABLE bracket_matches ADD COLUMN match_no TEXT NULL`).run();
+  }
+  if (!(await columnExists(db, 'bracket_matches', 'slot_min'))) {
+    await db.prepare(`ALTER TABLE bracket_matches ADD COLUMN slot_min INTEGER NULL`).run();
+  }
+
   await db
     .prepare(
       `CREATE INDEX IF NOT EXISTS idx_bracket_matches_round
@@ -72,6 +90,22 @@ export async function ensureBracketSlots(db) {
       .bind(round, position)
       .run();
   }
+
+  // Pre-fill official plan times/slots/match numbers when still empty (admin edits stick).
+  for (const plan of MATCH_PLAN) {
+    await db
+      .prepare(
+        `UPDATE bracket_matches
+         SET
+           match_no = COALESCE(NULLIF(match_no, ''), ?),
+           kickoff_at = COALESCE(kickoff_at, ?),
+           slot_min = COALESCE(slot_min, ?),
+           updated_at = datetime('now')
+         WHERE round = ? AND position = ?`
+      )
+      .bind(plan.match_no, plan.kickoff_at, plan.slot_min, plan.round, plan.position)
+      .run();
+  }
 }
 
 export async function listBracket(db) {
@@ -89,22 +123,29 @@ export async function listBracket(db) {
 
   return {
     rounds: BRACKET_ROUNDS,
+    schedule_note: SCHEDULE_NOTE,
     matches: (results || []).map(serializeMatch),
   };
 }
 
 function serializeMatch(row) {
+  const plan = planForSlot(row.round, row.position);
   return {
     id: row.id,
     round: row.round,
     position: row.position,
+    match_no: row.match_no || plan?.match_no || null,
     team_a_id: row.team_a_id,
     team_b_id: row.team_b_id,
     score_a: row.score_a,
     score_b: row.score_b,
     winner_id: row.winner_id,
-    kickoff_at: row.kickoff_at,
+    kickoff_at: row.kickoff_at || plan?.kickoff_at || null,
+    slot_min: row.slot_min != null ? row.slot_min : plan?.slot_min ?? null,
     venue: row.venue,
+    round_label: plan?.round_label || null,
+    feeder_a: plan?.feeder_a || null,
+    feeder_b: plan?.feeder_b || null,
     team_a: row.team_a_id
       ? { id: row.team_a_id, name: row.team_a_name, logo: row.team_a_logo }
       : null,
@@ -251,9 +292,11 @@ export async function resetBracket(db) {
     .prepare(
       `UPDATE bracket_matches
        SET team_a_id = NULL, team_b_id = NULL, score_a = NULL, score_b = NULL,
-           winner_id = NULL, kickoff_at = NULL, venue = NULL, updated_at = datetime('now')`
+           winner_id = NULL, venue = NULL, updated_at = datetime('now')`
     )
     .run();
+  // Re-apply official plan times/slots if any were cleared earlier.
+  await ensureBracketSlots(db);
   return listBracket(db);
 }
 
@@ -384,6 +427,7 @@ export async function updateBracketMatch(db, id, body) {
   let score_b = match.score_b;
   let winner_id = match.winner_id;
   let kickoff_at = match.kickoff_at;
+  let slot_min = match.slot_min;
   let venue = match.venue;
 
   if ('team_a_id' in body) {
@@ -436,6 +480,19 @@ export async function updateBracketMatch(db, id, body) {
     venue = body.venue == null || body.venue === '' ? null : String(body.venue).slice(0, 120);
   }
 
+  if ('slot_min' in body) {
+    if (body.slot_min === null || body.slot_min === '') slot_min = null;
+    else {
+      const n = Number(body.slot_min);
+      if (!Number.isFinite(n) || n < 0) {
+        const err = new Error('slot_min must be a non-negative number');
+        err.status = 400;
+        throw err;
+      }
+      slot_min = Math.floor(n);
+    }
+  }
+
   if ('score_a' in body) score_a = optionalScore(body.score_a);
   if ('score_b' in body) score_b = optionalScore(body.score_b);
 
@@ -476,10 +533,10 @@ export async function updateBracketMatch(db, id, body) {
     .prepare(
       `UPDATE bracket_matches
        SET team_a_id = ?, team_b_id = ?, score_a = ?, score_b = ?,
-           winner_id = ?, kickoff_at = ?, venue = ?, updated_at = datetime('now')
+           winner_id = ?, kickoff_at = ?, slot_min = ?, venue = ?, updated_at = datetime('now')
        WHERE id = ?`
     )
-    .bind(team_a_id, team_b_id, score_a, score_b, winner_id, kickoff_at, venue, id)
+    .bind(team_a_id, team_b_id, score_a, score_b, winner_id, kickoff_at, slot_min, venue, id)
     .run();
 
   const updated = await getMatch(db, id);

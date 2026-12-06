@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api } from '../api';
 
 const POLL_MS = 7000;
@@ -17,6 +17,8 @@ export function bracketFingerprint(data) {
     m.score_b ?? null,
     m.winner_id ?? null,
     m.kickoff_at ?? null,
+    m.slot_min ?? null,
+    m.match_no ?? null,
     m.venue ?? null,
     m.team_a?.name ?? null,
     m.team_b?.name ?? null,
@@ -42,107 +44,110 @@ export function notifyBracketUpdated() {
   }
 }
 
+/* ── Module singleton so Home bracket + schedule share one poller ───────── */
+
+let store = {
+  data: null,
+  loading: true,
+  error: null,
+  fingerprint: '',
+};
+const listeners = new Set();
+let started = false;
+let inFlight = false;
+let timer = null;
+let channel = null;
+
+function emit() {
+  listeners.forEach((listener) => listener());
+}
+
+function setStore(partial) {
+  store = { ...store, ...partial };
+  emit();
+}
+
+async function fetchBracket({ silent = false } = {}) {
+  if (inFlight) return;
+  inFlight = true;
+  if (!silent) setStore({ loading: true, error: null });
+  try {
+    const result = await api.bracket();
+    const nextFp = bracketFingerprint(result);
+    if (nextFp !== store.fingerprint) {
+      setStore({ data: result, fingerprint: nextFp, error: null, loading: false });
+    } else if (!silent) {
+      setStore({ loading: false, error: null });
+    } else {
+      setStore({ error: null });
+    }
+  } catch (err) {
+    if (!silent) setStore({ error: err.message || 'Something went wrong', loading: false });
+  } finally {
+    inFlight = false;
+  }
+}
+
+function poll() {
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+  fetchBracket({ silent: true });
+}
+
+function ensureStarted() {
+  if (started || typeof window === 'undefined') return;
+  started = true;
+  fetchBracket({ silent: false });
+  timer = window.setInterval(poll, POLL_MS);
+
+  const onVisibility = () => {
+    if (document.visibilityState === 'visible') poll();
+  };
+  const onFocus = () => poll();
+  const onStorage = (event) => {
+    if (event.key === STORAGE_KEY) poll();
+  };
+
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('focus', onFocus);
+  window.addEventListener('storage', onStorage);
+
+  try {
+    channel = new BroadcastChannel(CHANNEL);
+    channel.onmessage = () => poll();
+  } catch {
+    channel = null;
+  }
+}
+
+function subscribe(listener) {
+  ensureStarted();
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function getSnapshot() {
+  return store;
+}
+
 /**
- * Live bracket feed: initial fetch + poll while the tab is visible.
- * Pauses when hidden, refetches on focus / visibility / cross-tab notify.
- * Only updates React state when the fingerprint changes (no flicker).
+ * Live bracket feed: shared poller (~7s) while the tab is visible.
+ * Pauses when hidden, refetches on focus / cross-tab notify.
+ * Only updates when fingerprint changes (no flicker).
  */
 export default function useLiveBracket() {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const fingerprintRef = useRef('');
-  const inFlightRef = useRef(false);
-
-  const applyResult = useCallback((result) => {
-    const nextFp = bracketFingerprint(result);
-    if (nextFp !== fingerprintRef.current) {
-      fingerprintRef.current = nextFp;
-      setData(result);
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const refetch = useCallback(() => fetchBracket({ silent: true }), []);
+  const bootRef = useRef(false);
+  useEffect(() => {
+    if (!bootRef.current) {
+      bootRef.current = true;
+      ensureStarted();
     }
   }, []);
-
-  const fetchBracket = useCallback(
-    async ({ silent = false } = {}) => {
-      if (inFlightRef.current) return;
-      inFlightRef.current = true;
-      if (!silent) {
-        setLoading(true);
-        setError(null);
-      }
-      try {
-        const result = await api.bracket();
-        applyResult(result);
-        if (!silent) setError(null);
-      } catch (err) {
-        if (!silent) setError(err.message || 'Something went wrong');
-      } finally {
-        inFlightRef.current = false;
-        if (!silent) setLoading(false);
-      }
-    },
-    [applyResult]
-  );
-
-  useEffect(() => {
-    let cancelled = false;
-    let timer = null;
-
-    const safeFetch = (opts) => {
-      if (cancelled) return;
-      return fetchBracket(opts);
-    };
-
-    safeFetch({ silent: false });
-
-    const poll = () => {
-      if (cancelled) return;
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      safeFetch({ silent: true });
-    };
-
-    timer = window.setInterval(poll, POLL_MS);
-
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') poll();
-    };
-    const onFocus = () => poll();
-    const onStorage = (event) => {
-      if (event.key === STORAGE_KEY) poll();
-    };
-
-    let channel = null;
-    try {
-      channel = new BroadcastChannel(CHANNEL);
-      channel.onmessage = () => poll();
-    } catch {
-      /* ignore */
-    }
-
-    document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('focus', onFocus);
-    window.addEventListener('storage', onStorage);
-
-    return () => {
-      cancelled = true;
-      if (timer) window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('focus', onFocus);
-      window.removeEventListener('storage', onStorage);
-      if (channel) {
-        try {
-          channel.close();
-        } catch {
-          /* ignore */
-        }
-      }
-    };
-  }, [fetchBracket]);
-
   return {
-    data,
-    loading,
-    error,
-    refetch: () => fetchBracket({ silent: true }),
+    data: snapshot.data,
+    loading: snapshot.loading,
+    error: snapshot.error,
+    refetch,
   };
 }
