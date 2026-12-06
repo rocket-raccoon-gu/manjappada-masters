@@ -58,4 +58,22 @@ export const partners = [
     tone: 'light',
     alt: 'Wheel Mate and Yokohama logos — Official Partner',
   },
+  {
+    id: 'gamer-zone',
+    name: 'Gamer Zone',
+    tier: 'Official Partner',
+    image: '/sponsors/gamer-zone.webp',
+    width: 1200,
+    height: 346,
+    alt: 'Gamer Zone logo — Official Partner',
+  },
+  {
+    id: 'kreston-svp',
+    name: 'Kreston SVP',
+    tier: 'Official Partner',
+    image: '/sponsors/kreston-svp.webp',
+    width: 1200,
+    height: 592,
+    alt: 'Kreston SVP logo — Official Partner',
+  },
 ];
