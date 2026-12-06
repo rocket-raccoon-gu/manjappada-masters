@@ -878,6 +878,47 @@ app.patch('/admin/registrations/:id', async (c) => {
     return c.json({ error: 'Team not found' }, 404);
   }
 
+  const team_name = body.team_name ?? current.team_name;
+
+  let password_hash = current.password_hash;
+  if (body.password !== undefined && body.password !== null && body.password !== '') {
+    if (String(body.password).length < 6) {
+      return c.json({ error: 'Password must be at least 6 characters' }, 400);
+    }
+    password_hash = await hashPassword(String(body.password));
+  }
+
+  let team_logo = current.team_logo;
+  if (Object.prototype.hasOwnProperty.call(body, 'team_logo')) {
+    if (body.team_logo && typeof body.team_logo === 'string' && body.team_logo.length > 500_000) {
+      return c.json({ error: 'Team logo is too large' }, 400);
+    }
+    team_logo = body.team_logo || null;
+  }
+
+  // Keep team login username in sync with team name (seamless rename).
+  let username = current.username;
+  if (body.username !== undefined && body.username !== null && String(body.username).trim() !== '') {
+    username = normalizeUsername(body.username);
+  } else if (body.team_name !== undefined && body.team_name !== null) {
+    username = normalizeUsername(team_name);
+  }
+  if (!username) {
+    return c.json({ error: 'Team name is required for username' }, 400);
+  }
+
+  const conflict = await c.env.DB.prepare(
+    `SELECT id FROM team_registrations
+     WHERE id != ?
+       AND (username = ? OR lower(trim(team_name)) = ?)
+     LIMIT 1`
+  )
+    .bind(id, username, username)
+    .first();
+  if (conflict) {
+    return c.json({ error: 'A team with this name is already registered' }, 409);
+  }
+
   await c.env.DB.prepare(
     `UPDATE team_registrations
      SET team_name = ?,
@@ -886,22 +927,28 @@ app.patch('/admin/registrations/:id', async (c) => {
          email = ?,
          captain_name = ?,
          captain_mobile = ?,
-         captain_email = ?
+         captain_email = ?,
+         username = ?,
+         password_hash = ?,
+         team_logo = ?
      WHERE id = ?`
   )
     .bind(
-      body.team_name ?? current.team_name,
+      team_name,
       body.manager_name ?? current.manager_name,
       body.contact_number ?? current.contact_number,
       body.email ?? current.email,
       body.captain_name ?? current.captain_name,
       body.captain_mobile ?? current.captain_mobile,
       body.captain_email ?? current.captain_email,
+      username,
+      password_hash,
+      team_logo,
       id
     )
     .run();
 
-  return c.json({ ok: true });
+  return c.json({ ok: true, username });
 });
 
 app.delete('/admin/registrations/:id', async (c) => {
