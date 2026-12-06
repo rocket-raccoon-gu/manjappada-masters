@@ -331,6 +331,8 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
     setShowReveal(false);
     setLastLanded(null);
     setLandToListMs(null);
+    // Drop ephemeral practice rows so a real draw session stays clean.
+    setOptimisticPicks((prev) => prev.filter((p) => !p.practice));
 
     const count = remaining.length;
     const landIndex = Math.floor(Math.random() * count);
@@ -721,7 +723,10 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => setShowReveal(false)}
+              onClick={() => {
+                setShowReveal(false);
+                setOptimisticPicks((prev) => prev.filter((p) => !p.practice));
+              }}
             >
               Continue
             </button>
