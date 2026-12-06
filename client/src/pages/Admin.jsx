@@ -127,8 +127,10 @@ export default function Admin() {
       if (openTeamId && refreshMode === 'full') {
         setTeamDetail(await api.adminRegistration(openTeamId));
       }
+      return result;
     } catch (err) {
       setError(err.message);
+      throw err;
     } finally {
       setBusy(false);
     }
@@ -666,6 +668,7 @@ function BracketManager({
       team_b_id: r16[position]?.team_b_id != null ? String(r16[position].team_b_id) : '',
     }))
   );
+  const [assignFeedback, setAssignFeedback] = useState('');
 
   useEffect(() => {
     const next = (bracket.matches || [])
@@ -817,15 +820,23 @@ function BracketManager({
             type="button"
             className="btn btn-primary"
             disabled={busy}
-            onClick={() =>
-              onAssign(
-                slots.map((slot) => ({
-                  position: slot.position,
-                  team_a_id: slot.team_a_id ? Number(slot.team_a_id) : null,
-                  team_b_id: slot.team_b_id ? Number(slot.team_b_id) : null,
-                }))
-              )
-            }
+            onClick={async () => {
+              const payload = slots.map((slot) => ({
+                position: slot.position,
+                team_a_id: slot.team_a_id ? Number(slot.team_a_id) : null,
+                team_b_id: slot.team_b_id ? Number(slot.team_b_id) : null,
+              }));
+              const filled = payload.filter((s) => s.team_a_id || s.team_b_id).length;
+              setAssignFeedback('');
+              try {
+                await onAssign(payload);
+                setAssignFeedback(
+                  `Saved ${filled} fixture${filled === 1 ? '' : 's'} — now live on Fixtures.`
+                );
+              } catch (err) {
+                setAssignFeedback(err?.message || 'Save failed — fixtures were not updated.');
+              }
+            }}
           >
             {busy ? 'Saving…' : 'Save Round of 16'}
           </button>
@@ -835,6 +846,7 @@ function BracketManager({
             disabled={busy || slots.every((s) => !s.team_a_id && !s.team_b_id)}
             onClick={() => {
               setSlots((prev) => prev.map((row) => ({ ...row, team_a_id: '', team_b_id: '' })));
+              setAssignFeedback('');
             }}
           >
             Clear all slots
@@ -843,6 +855,11 @@ function BracketManager({
         {busy ? (
           <p className="muted" style={{ marginTop: '0.75rem' }}>
             Saving Round of 16 assignments…
+          </p>
+        ) : null}
+        {!busy && assignFeedback ? (
+          <p className="muted" style={{ marginTop: '0.75rem' }}>
+            {assignFeedback}
           </p>
         ) : null}
       </div>
