@@ -108,15 +108,23 @@ export default function Admin() {
     setToken('');
   }
 
-  async function run(action, { notifyBracket = false } = {}) {
+  async function run(action, { notifyBracket = false, refreshMode = 'full' } = {}) {
     setError('');
     setNotice('');
     setBusy(true);
     try {
-      await action();
-      await refresh();
+      const result = await action();
+      if (refreshMode === 'bracket') {
+        const bracketData =
+          result && Array.isArray(result.matches)
+            ? result
+            : await api.bracket().catch(() => ({ rounds: ['R16', 'QF', 'SF', 'F'], matches: [] }));
+        setBracket(bracketData);
+      } else {
+        await refresh();
+      }
       if (notifyBracket) notifyBracketUpdated();
-      if (openTeamId) {
+      if (openTeamId && refreshMode === 'full') {
         setTeamDetail(await api.adminRegistration(openTeamId));
       }
     } catch (err) {
@@ -350,38 +358,42 @@ export default function Admin() {
             onDraw={() =>
               run(
                 async () => {
-                  await api.bracketDraw();
+                  const data = await api.bracketDraw();
                   setNotice('Random Round of 16 draw complete.');
+                  return data;
                 },
-                { notifyBracket: true }
+                { notifyBracket: true, refreshMode: 'bracket' }
               )
             }
             onAssign={(slots) =>
               run(
                 async () => {
-                  await api.bracketAssign(slots);
+                  const data = await api.bracketAssign(slots);
                   setNotice('Round of 16 teams assigned.');
+                  return data;
                 },
-                { notifyBracket: true }
+                { notifyBracket: true, refreshMode: 'bracket' }
               )
             }
             onUpdateMatch={(id, body) =>
               run(
                 async () => {
-                  await api.bracketUpdateMatch(id, body);
+                  const data = await api.bracketUpdateMatch(id, body);
                   setNotice('Bracket match updated.');
+                  return data;
                 },
-                { notifyBracket: true }
+                { notifyBracket: true, refreshMode: 'bracket' }
               )
             }
             onReset={() => {
               if (!window.confirm('Reset the entire knockout bracket?')) return;
               run(
                 async () => {
-                  await api.bracketReset();
+                  const data = await api.bracketReset();
                   setNotice('Bracket reset.');
+                  return data;
                 },
-                { notifyBracket: true }
+                { notifyBracket: true, refreshMode: 'bracket' }
               );
             }}
           />
@@ -650,8 +662,8 @@ function BracketManager({
   const [slots, setSlots] = useState(() =>
     Array.from({ length: 8 }, (_, position) => ({
       position,
-      team_a_id: r16[position]?.team_a_id || '',
-      team_b_id: r16[position]?.team_b_id || '',
+      team_a_id: r16[position]?.team_a_id != null ? String(r16[position].team_a_id) : '',
+      team_b_id: r16[position]?.team_b_id != null ? String(r16[position].team_b_id) : '',
     }))
   );
 
@@ -662,8 +674,8 @@ function BracketManager({
     setSlots(
       Array.from({ length: 8 }, (_, position) => ({
         position,
-        team_a_id: next[position]?.team_a_id || '',
-        team_b_id: next[position]?.team_b_id || '',
+        team_a_id: next[position]?.team_a_id != null ? String(next[position].team_a_id) : '',
+        team_b_id: next[position]?.team_b_id != null ? String(next[position].team_b_id) : '',
       }))
     );
   }, [bracket]);
@@ -755,7 +767,7 @@ function BracketManager({
                 >
                   <option value="">TBD</option>
                   {teams.map((team) => (
-                    <option key={`a-${slot.position}-${team.id}`} value={team.id}>
+                    <option key={`a-${slot.position}-${team.id}`} value={String(team.id)}>
                       {team.team_name}
                     </option>
                   ))}
@@ -775,7 +787,7 @@ function BracketManager({
                 >
                   <option value="">TBD</option>
                   {teams.map((team) => (
-                    <option key={`b-${slot.position}-${team.id}`} value={team.id}>
+                    <option key={`b-${slot.position}-${team.id}`} value={String(team.id)}>
                       {team.team_name}
                     </option>
                   ))}
@@ -815,7 +827,7 @@ function BracketManager({
               )
             }
           >
-            Save Round of 16
+            {busy ? 'Saving…' : 'Save Round of 16'}
           </button>
           <button
             type="button"
@@ -828,6 +840,11 @@ function BracketManager({
             Clear all slots
           </button>
         </div>
+        {busy ? (
+          <p className="muted" style={{ marginTop: '0.75rem' }}>
+            Saving Round of 16 assignments…
+          </p>
+        ) : null}
       </div>
 
       <div className="register-panel">

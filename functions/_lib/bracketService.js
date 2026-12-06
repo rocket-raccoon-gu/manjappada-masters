@@ -82,35 +82,42 @@ export async function ensureBracketSchema(db) {
 
 export async function ensureBracketSlots(db) {
   await ensureBracketSchema(db);
+  const statements = [];
   for (const { round, position } of emptyBracketSlots()) {
-    await db
-      .prepare(
-        `INSERT OR IGNORE INTO bracket_matches (round, position)
-         VALUES (?, ?)`
-      )
-      .bind(round, position)
-      .run();
+    statements.push(
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO bracket_matches (round, position)
+           VALUES (?, ?)`
+        )
+        .bind(round, position)
+    );
   }
 
   // Pre-fill official plan times/slots/match numbers when still empty (admin edits stick).
   for (const plan of MATCH_PLAN) {
-    await db
-      .prepare(
-        `UPDATE bracket_matches
-         SET
-           match_no = COALESCE(NULLIF(match_no, ''), ?),
-           kickoff_at = COALESCE(kickoff_at, ?),
-           slot_min = COALESCE(slot_min, ?),
-           updated_at = datetime('now')
-         WHERE round = ? AND position = ?`
-      )
-      .bind(plan.match_no, plan.kickoff_at, plan.slot_min, plan.round, plan.position)
-      .run();
+    statements.push(
+      db
+        .prepare(
+          `UPDATE bracket_matches
+           SET
+             match_no = COALESCE(NULLIF(match_no, ''), ?),
+             kickoff_at = COALESCE(kickoff_at, ?),
+             slot_min = COALESCE(slot_min, ?),
+             updated_at = datetime('now')
+           WHERE round = ? AND position = ?`
+        )
+        .bind(plan.match_no, plan.kickoff_at, plan.slot_min, plan.round, plan.position)
+    );
+  }
+
+  if (statements.length) {
+    await db.batch(statements);
   }
 }
 
-export async function listBracket(db) {
-  await ensureBracketSlots(db);
+export async function listBracket(db, { ensure = true } = {}) {
+  if (ensure) await ensureBracketSlots(db);
   const { results } = await db
     .prepare(`${MATCH_SELECT} ORDER BY
       CASE m.round
@@ -387,11 +394,6 @@ export async function assignRoundOf16(db, slots) {
         throw err;
       }
       used.add(id);
-      if (!(await registrationExists(db, id))) {
-        const err = new Error(`Registered team ${id} not found`);
-        err.status = 400;
-        throw err;
-      }
     }
     normalized.push({ position, team_a_id, team_b_id });
   }
@@ -402,29 +404,46 @@ export async function assignRoundOf16(db, slots) {
     throw err;
   }
 
-  // Clear later rounds first
-  await db
-    .prepare(
+  if (used.size) {
+    const ids = [...used];
+    const placeholders = ids.map(() => '?').join(',');
+    const { results: found } = await db
+      .prepare(`SELECT id FROM team_registrations WHERE id IN (${placeholders})`)
+      .bind(...ids)
+      .all();
+    const foundIds = new Set((found || []).map((row) => Number(row.id)));
+    for (const id of ids) {
+      if (!foundIds.has(id)) {
+        const err = new Error(`Registered team ${id} not found`);
+        err.status = 400;
+        throw err;
+      }
+    }
+  }
+
+  const statements = [
+    db.prepare(
       `UPDATE bracket_matches
        SET team_a_id = NULL, team_b_id = NULL, score_a = NULL, score_b = NULL,
            winner_id = NULL, updated_at = datetime('now')
        WHERE round IN ('QF', 'SF', 'F')`
-    )
-    .run();
-
+    ),
+  ];
   for (const slot of normalized) {
-    await db
-      .prepare(
-        `UPDATE bracket_matches
-         SET team_a_id = ?, team_b_id = ?, score_a = NULL, score_b = NULL,
-             winner_id = NULL, updated_at = datetime('now')
-         WHERE round = 'R16' AND position = ?`
-      )
-      .bind(slot.team_a_id, slot.team_b_id, slot.position)
-      .run();
+    statements.push(
+      db
+        .prepare(
+          `UPDATE bracket_matches
+           SET team_a_id = ?, team_b_id = ?, score_a = NULL, score_b = NULL,
+               winner_id = NULL, updated_at = datetime('now')
+           WHERE round = 'R16' AND position = ?`
+        )
+        .bind(slot.team_a_id, slot.team_b_id, slot.position)
+    );
   }
+  await db.batch(statements);
 
-  return listBracket(db);
+  return listBracket(db, { ensure: false });
 }
 
 export async function randomDraw(db, teamIds) {
