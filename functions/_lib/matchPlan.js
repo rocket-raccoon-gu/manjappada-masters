@@ -22,7 +22,7 @@ export const MATCH_PLAN = [
   { match_no: 'M12', round: 'QF', position: 3, round_label: 'Quarter-final', kickoff_at: '2026-12-11 19:50:00', slot_min: 25, feeder_a: 'M7', feeder_b: 'M8' },
   { match_no: 'M13', round: 'SF', position: 0, round_label: 'Semi-final', kickoff_at: '2026-12-11 20:25:00', slot_min: 30, feeder_a: 'M9', feeder_b: 'M10' },
   { match_no: 'M14', round: 'SF', position: 1, round_label: 'Semi-final', kickoff_at: '2026-12-11 21:05:00', slot_min: 30, feeder_a: 'M11', feeder_b: 'M12' },
-  // Image labels Final as M16 (no M15) — shown as-is until user confirms renumbering.
+  // Image labels Final as M16 (no M15) — shown as-is.
   { match_no: 'M16', round: 'F', position: 0, round_label: 'Final', kickoff_at: '2026-12-11 21:55:00', slot_min: 30, feeder_a: 'M13', feeder_b: 'M14' },
 ];
 
