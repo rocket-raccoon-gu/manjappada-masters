@@ -9,7 +9,7 @@ const DOCX_HREF = '/docs/Masters-Cup-2026-Rules-Regulations-By-Laws-Ver2.0.docx'
 const facts = [
   { label: 'Venue', value: 'Park House School, Abu Hamour, Doha' },
   { label: 'Date', value: '11 December 2026' },
-  { label: 'Kickoff', value: '03:00 PM' },
+  { label: 'Kickoff', value: '02:30 PM' },
   { label: 'Registration', value: '70135305' },
 ];
 
