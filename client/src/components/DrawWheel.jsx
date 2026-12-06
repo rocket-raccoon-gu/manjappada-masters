@@ -162,6 +162,9 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
   const [pendingRespin, setPendingRespin] = useState(false);
   const [practiceMode, setPracticeMode] = useState(false);
   const [presenting, setPresenting] = useState(false);
+  /** Instant picks before/without waiting for parent bracket refetch. */
+  const [optimisticPicks, setOptimisticPicks] = useState([]);
+  const [landToListMs, setLandToListMs] = useState(null);
 
   const teamById = useMemo(() => {
     const map = new Map();
@@ -169,7 +172,31 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
     return map;
   }, [teams]);
 
-  const history = useMemo(() => historyFromBracket(bracket), [bracket]);
+  const serverHistory = useMemo(() => historyFromBracket(bracket), [bracket]);
+
+  // Drop optimistic entries once the server bracket has caught up.
+  useEffect(() => {
+    const serverKeys = new Set(serverHistory.map((h) => `${h.position}:${h.side}:${h.teamId}`));
+    setOptimisticPicks((prev) => {
+      if (!prev.length) return prev;
+      const next = prev.filter(
+        (p) => p.practice || !serverKeys.has(`${p.position}:${p.side}:${p.teamId}`)
+      );
+      return next.length === prev.length ? prev : next;
+    });
+  }, [serverHistory]);
+
+  const history = useMemo(() => {
+    const map = new Map(serverHistory.map((h) => [`${h.position}:${h.side}`, h]));
+    for (const pick of optimisticPicks) {
+      if (pick.practice) continue;
+      map.set(`${pick.position}:${pick.side}`, pick);
+    }
+    return [...map.values()].sort(
+      (a, b) => a.position - b.position || (a.side === 'a' ? -1 : 1)
+    );
+  }, [serverHistory, optimisticPicks]);
+
   const assignedIds = useMemo(() => new Set(history.map((h) => Number(h.teamId))), [history]);
   const target = useMemo(() => nextTarget(history), [history]);
 
@@ -235,19 +262,6 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
     setPoolIds((teams || []).slice(0, 16).map((t) => Number(t.id)));
   }
 
-  const persistPick = useCallback(
-    async (team, currentTarget) => {
-      const match = r16Matches(bracket).find((m) => m.position === currentTarget.position);
-      if (!match?.id) throw new Error('Round of 16 match slot not found');
-      const body =
-        currentTarget.side === 'a'
-          ? { team_a_id: Number(team.id) }
-          : { team_b_id: Number(team.id) };
-      await onPick(match.id, body);
-    },
-    [bracket, onPick]
-  );
-
   const revealWinner = useCallback((team, currentTarget, { saved }) => {
     setLastLanded({
       matchNo: currentTarget.matchNo,
@@ -259,11 +273,64 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
     setShowReveal(true);
   }, []);
 
+  const commitPickInstant = useCallback(
+    (team, currentTarget, { save }) => {
+      const match = r16Matches(bracket).find((m) => m.position === currentTarget.position);
+      if (!match?.id) throw new Error('Round of 16 match slot not found');
+      const landAt = performance.now();
+      const entry = {
+        matchId: match.id,
+        position: currentTarget.position,
+        matchNo: currentTarget.matchNo,
+        side: currentTarget.side,
+        teamId: Number(team.id),
+        teamName: team.team_name,
+        teamLogo: team.team_logo || null,
+        practice: !save,
+      };
+      // Optimistic list update first — do not wait for API or reveal.
+      setOptimisticPicks((prev) => {
+        const key = `${entry.position}:${entry.side}`;
+        return [...prev.filter((p) => `${p.position}:${p.side}` !== key), entry];
+      });
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setLandToListMs(Math.round(performance.now() - landAt));
+        });
+      });
+
+      revealWinner(team, currentTarget, { saved: save });
+
+      if (!save) return;
+
+      const body =
+        currentTarget.side === 'a'
+          ? { team_a_id: Number(team.id) }
+          : { team_b_id: Number(team.id) };
+      // Background save; rollback optimistic entry on failure.
+      Promise.resolve(onPick(match.id, body)).catch((err) => {
+        setOptimisticPicks((prev) =>
+          prev.filter(
+            (p) =>
+              !(
+                p.position === entry.position &&
+                p.side === entry.side &&
+                Number(p.teamId) === Number(entry.teamId)
+              )
+          )
+        );
+        setLocalError(err.message || 'Failed to save pick');
+      });
+    },
+    [bracket, onPick, revealWinner]
+  );
+
   const spin = useCallback(() => {
     if (spinning || busy || !started || !target || remaining.length === 0) return;
     setLocalError('');
     setShowReveal(false);
     setLastLanded(null);
+    setLandToListMs(null);
 
     const count = remaining.length;
     const landIndex = Math.floor(Math.random() * count);
@@ -294,15 +361,14 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
       }
       setSpinning(false);
       const chosen = wheelTeams[landIndex];
-      revealWinner(chosen, currentTarget, { saved: savePick });
-      if (savePick) {
-        persistPick(chosen, currentTarget).catch((err) => {
-          setLocalError(err.message || 'Failed to save pick');
-        });
+      try {
+        commitPickInstant(chosen, currentTarget, { save: savePick });
+      } catch (err) {
+        setLocalError(err.message || 'Failed to apply pick');
       }
     };
     spinRef.current = requestAnimationFrame(tick);
-  }, [spinning, busy, started, target, remaining, practiceMode, persistPick, revealWinner]);
+  }, [spinning, busy, started, target, remaining, practiceMode, commitPickInstant]);
 
   useEffect(() => {
     if (!pendingRespin || busy || spinning || !started || !target || remaining.length === 0) {
@@ -317,10 +383,13 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
     setLocalError('');
     const last = history[history.length - 1];
     const body = last.side === 'a' ? { team_a_id: null } : { team_b_id: null };
+    setOptimisticPicks((prev) =>
+      prev.filter((p) => !(p.position === last.position && p.side === last.side))
+    );
+    setLastLanded(null);
+    setShowReveal(false);
     try {
       await onPick(last.matchId, body);
-      setLastLanded(null);
-      setShowReveal(false);
     } catch (err) {
       setLocalError(err.message || 'Undo failed');
     }
@@ -357,8 +426,12 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
   }
 
   const progressRows = MATCH_NOS.map((matchNo, position) => {
-    const a = history.find((h) => h.position === position && h.side === 'a');
-    const b = history.find((h) => h.position === position && h.side === 'b');
+    const a =
+      history.find((h) => h.position === position && h.side === 'a') ||
+      optimisticPicks.find((h) => h.position === position && h.side === 'a');
+    const b =
+      history.find((h) => h.position === position && h.side === 'b') ||
+      optimisticPicks.find((h) => h.position === position && h.side === 'b');
     return { matchNo, a, b, position };
   });
 
@@ -470,6 +543,7 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
             <p className="muted draw-wheel-remaining">
               {remaining.length} team{remaining.length === 1 ? '' : 's'} left on the wheel
               {practiceMode ? ' · Practice mode (not saving)' : ''}
+              {landToListMs != null ? ` · Fixture list +${landToListMs}ms` : ''}
             </p>
 
             <div className="draw-wheel-arena" aria-label="Draw wheel">

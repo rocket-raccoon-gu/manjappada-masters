@@ -1,8 +1,41 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, getAdminToken, setAdminToken } from '../api';
 import DrawWheel from '../components/DrawWheel.jsx';
-import { notifyBracketUpdated } from '../hooks/useLiveBracket.js';
+import {
+  applyOptimisticBracketMatch,
+  notifyBracketUpdated,
+} from '../hooks/useLiveBracket.js';
+
+function buildOptimisticMatchPatch(match, body, teamById) {
+  if (!match) return null;
+  const patch = { id: match.id };
+  if ('team_a_id' in body) {
+    const id = body.team_a_id == null || body.team_a_id === '' ? null : Number(body.team_a_id);
+    patch.team_a_id = id;
+    const team = id ? teamById.get(id) : null;
+    patch.team_a = team
+      ? { id, name: team.team_name, logo: team.team_logo || null }
+      : null;
+  }
+  if ('team_b_id' in body) {
+    const id = body.team_b_id == null || body.team_b_id === '' ? null : Number(body.team_b_id);
+    patch.team_b_id = id;
+    const team = id ? teamById.get(id) : null;
+    patch.team_b = team
+      ? { id, name: team.team_name, logo: team.team_logo || null }
+      : null;
+  }
+  return patch;
+}
+
+function applyPatchToBracket(prev, patch) {
+  if (!patch?.id) return prev;
+  return {
+    ...prev,
+    matches: (prev.matches || []).map((m) => (m.id === patch.id ? { ...m, ...patch } : m)),
+  };
+}
 
 export default function Admin() {
   const [token, setToken] = useState(getAdminToken());
@@ -92,6 +125,49 @@ export default function Admin() {
       setBusy(false);
     }
   }
+
+  const teamById = useCallback(() => {
+    const map = new Map();
+    for (const team of teams || []) map.set(Number(team.id), team);
+    return map;
+  }, [teams]);
+
+  /** Instant wheel/admin pick: optimistic UI + background save (no busy gate). */
+  const pickBracketSideOptimistic = useCallback(
+    async (matchId, body) => {
+      const match = (bracket.matches || []).find((m) => m.id === matchId);
+      const previous = match ? { ...match } : null;
+      const patch = buildOptimisticMatchPatch(match, body, teamById());
+      if (patch) {
+        setBracket((prev) => applyPatchToBracket(prev, patch));
+        applyOptimisticBracketMatch(patch);
+        notifyBracketUpdated(patch);
+      }
+      try {
+        await api.bracketUpdateMatch(matchId, body);
+        // Soft reconcile without blocking the wheel
+        api.bracket().then((data) => {
+          setBracket(data);
+          notifyBracketUpdated();
+        }).catch(() => {});
+      } catch (err) {
+        if (previous) {
+          const rollback = {
+            id: previous.id,
+            team_a_id: previous.team_a_id,
+            team_b_id: previous.team_b_id,
+            team_a: previous.team_a,
+            team_b: previous.team_b,
+          };
+          setBracket((prev) => applyPatchToBracket(prev, rollback));
+          applyOptimisticBracketMatch(rollback);
+          notifyBracketUpdated(rollback);
+        }
+        throw err;
+      }
+    },
+    [bracket.matches, teamById]
+  );
 
   if (!token) {
     return (
@@ -270,6 +346,7 @@ export default function Admin() {
             teams={teams}
             bracket={bracket}
             busy={busy}
+            onOptimisticPick={pickBracketSideOptimistic}
             onDraw={() =>
               run(
                 async () => {
@@ -548,7 +625,16 @@ const BRACKET_ROUND_LABELS = {
   F: 'Final',
 };
 
-function BracketManager({ teams, bracket, busy, onDraw, onAssign, onUpdateMatch, onReset }) {
+function BracketManager({
+  teams,
+  bracket,
+  busy,
+  onDraw,
+  onAssign,
+  onUpdateMatch,
+  onOptimisticPick,
+  onReset,
+}) {
   const r16 = (bracket.matches || [])
     .filter((m) => m.round === 'R16')
     .sort((a, b) => a.position - b.position);
@@ -614,7 +700,7 @@ function BracketManager({ teams, bracket, busy, onDraw, onAssign, onUpdateMatch,
         teams={teams}
         bracket={bracket}
         busy={busy}
-        onPick={onUpdateMatch}
+        onPick={onOptimisticPick || onUpdateMatch}
         onClearSlots={() =>
           onAssign(
             Array.from({ length: 8 }, (_, position) => ({

@@ -76,4 +76,13 @@ export const partners = [
     height: 592,
     alt: 'Kreston SVP logo — Official Partner',
   },
+  {
+    id: 'radio-suno',
+    name: 'Radio Suno',
+    tier: 'Official Partner',
+    image: '/sponsors/radio-suno.webp',
+    width: 978,
+    height: 977,
+    alt: 'Radio Suno 91.7 FM logo — Official Partner',
+  },
 ];

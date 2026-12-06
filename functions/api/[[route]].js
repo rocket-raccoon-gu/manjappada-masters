@@ -19,6 +19,7 @@ import {
 } from '../_lib/validation.js';
 import {
   listBracket,
+  ensureBracketSlots,
   assignRoundOf16,
   randomDraw,
   updateBracketMatch,
@@ -1116,6 +1117,25 @@ app.get('/bracket', async (c) => {
   c.header('Cache-Control', 'no-store, no-cache, must-revalidate');
   c.header('Pragma', 'no-cache');
   return c.json(await listBracket(c.env.DB));
+});
+
+/** Cheap change token for live clients — full /bracket only when this differs. */
+app.get('/bracket/version', async (c) => {
+  c.header('Cache-Control', 'no-store, no-cache, must-revalidate');
+  c.header('Pragma', 'no-cache');
+  await ensureBracketSlots(c.env.DB);
+  const { results } = await c.env.DB.prepare(
+    `SELECT id, team_a_id, team_b_id, score_a, score_b, winner_id, updated_at
+     FROM bracket_matches
+     ORDER BY id ASC`
+  ).all();
+  const version = (results || [])
+    .map(
+      (m) =>
+        `${m.id}:${m.team_a_id ?? ''}:${m.team_b_id ?? ''}:${m.score_a ?? ''}:${m.score_b ?? ''}:${m.winner_id ?? ''}:${m.updated_at ?? ''}`
+    )
+    .join('|');
+  return c.json({ version });
 });
 
 app.post('/admin/bracket/draw', async (c) => {

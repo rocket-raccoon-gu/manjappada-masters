@@ -161,6 +161,14 @@ export const api = {
     }
     return response.json();
   },
+  bracketVersion: async () => {
+    const response = await fetch(`${API_BASE}/api/bracket/version`, { cache: 'no-store' });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(body.error || `Request failed (${response.status})`);
+    }
+    return response.json();
+  },
   bracketDraw: (body = {}) => adminRequest('/api/admin/bracket/draw', { method: 'POST', body }),
   bracketAssign: (slots) =>
     adminRequest('/api/admin/bracket/assign', { method: 'PUT', body: { slots } }),

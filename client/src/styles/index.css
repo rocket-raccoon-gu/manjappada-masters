@@ -2206,7 +2206,7 @@ select {
   margin: 0;
   padding: 0;
   display: grid;
-  /* 7 partner cards: 4+3 on desktop reads more balanced than 5+2 */
+  /* 8 partner cards: clean 4×2 on desktop */
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.1rem;
   align-items: stretch;

@@ -286,6 +286,30 @@ publicRouter.get('/', async (_req, res, next) => {
   }
 });
 
+publicRouter.get('/version', async (_req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.set('Pragma', 'no-cache');
+    const rows = await query(
+      `SELECT id, team_a_id, team_b_id, score_a, score_b, winner_id, updated_at
+       FROM bracket_matches
+       ORDER BY id ASC`
+    );
+    const version = (rows || [])
+      .map(
+        (m) =>
+          `${m.id}:${m.team_a_id ?? ''}:${m.team_b_id ?? ''}:${m.score_a ?? ''}:${m.score_b ?? ''}:${m.winner_id ?? ''}:${m.updated_at ?? ''}`
+      )
+      .join('|');
+    res.json({ version });
+  } catch (err) {
+    if (String(err.message || '').includes('bracket_matches')) {
+      return res.json({ version: '' });
+    }
+    next(err);
+  }
+});
+
 adminRouter.post('/draw', async (req, res, next) => {
   try {
     if (!requireAdmin(req, res)) return;
