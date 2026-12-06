@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, getAdminToken, setAdminToken } from '../api';
+import { notifyBracketUpdated } from '../hooks/useLiveBracket.js';
 
 export default function Admin() {
   const [token, setToken] = useState(getAdminToken());
@@ -73,13 +74,14 @@ export default function Admin() {
     setToken('');
   }
 
-  async function run(action) {
+  async function run(action, { notifyBracket = false } = {}) {
     setError('');
     setNotice('');
     setBusy(true);
     try {
       await action();
       await refresh();
+      if (notifyBracket) notifyBracketUpdated();
       if (openTeamId) {
         setTeamDetail(await api.adminRegistration(openTeamId));
       }
@@ -268,29 +270,41 @@ export default function Admin() {
             bracket={bracket}
             busy={busy}
             onDraw={() =>
-              run(async () => {
-                await api.bracketDraw();
-                setNotice('Random Round of 16 draw complete.');
-              })
+              run(
+                async () => {
+                  await api.bracketDraw();
+                  setNotice('Random Round of 16 draw complete.');
+                },
+                { notifyBracket: true }
+              )
             }
             onAssign={(slots) =>
-              run(async () => {
-                await api.bracketAssign(slots);
-                setNotice('Round of 16 teams assigned.');
-              })
+              run(
+                async () => {
+                  await api.bracketAssign(slots);
+                  setNotice('Round of 16 teams assigned.');
+                },
+                { notifyBracket: true }
+              )
             }
             onUpdateMatch={(id, body) =>
-              run(async () => {
-                await api.bracketUpdateMatch(id, body);
-                setNotice('Bracket match updated.');
-              })
+              run(
+                async () => {
+                  await api.bracketUpdateMatch(id, body);
+                  setNotice('Bracket match updated.');
+                },
+                { notifyBracket: true }
+              )
             }
             onReset={() => {
               if (!window.confirm('Reset the entire knockout bracket?')) return;
-              run(async () => {
-                await api.bracketReset();
-                setNotice('Bracket reset.');
-              });
+              run(
+                async () => {
+                  await api.bracketReset();
+                  setNotice('Bracket reset.');
+                },
+                { notifyBracket: true }
+              );
             }}
           />
         )}

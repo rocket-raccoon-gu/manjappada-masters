@@ -153,7 +153,14 @@ export const api = {
   createMatch: (body) => adminRequest('/api/admin/matches', { method: 'POST', body }),
   updateMatch: (id, body) => adminRequest(`/api/admin/matches/${id}`, { method: 'PATCH', body }),
   deleteMatch: (id) => adminRequest(`/api/admin/matches/${id}`, { method: 'DELETE' }),
-  bracket: () => request('/api/bracket'),
+  bracket: async () => {
+    const response = await fetch(`${API_BASE}/api/bracket`, { cache: 'no-store' });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(body.error || `Request failed (${response.status})`);
+    }
+    return response.json();
+  },
   bracketDraw: (body = {}) => adminRequest('/api/admin/bracket/draw', { method: 'POST', body }),
   bracketAssign: (slots) =>
     adminRequest('/api/admin/bracket/assign', { method: 'PUT', body: { slots } }),

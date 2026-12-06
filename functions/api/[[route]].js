@@ -1113,6 +1113,8 @@ app.delete('/admin/matches/:id', async (c) => {
 /* ── Knockout bracket fixtures ─────────────────────────────────────────── */
 
 app.get('/bracket', async (c) => {
+  c.header('Cache-Control', 'no-store, no-cache, must-revalidate');
+  c.header('Pragma', 'no-cache');
   return c.json(await listBracket(c.env.DB));
 });
 

@@ -274,9 +274,12 @@ async function assignRoundOf16(slots) {
 
 publicRouter.get('/', async (_req, res, next) => {
   try {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.set('Pragma', 'no-cache');
     res.json(await listBracket());
   } catch (err) {
     if (String(err.message || '').includes('bracket_matches')) {
+      res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
       return res.json({ rounds: BRACKET_ROUNDS, matches: [] });
     }
     next(err);

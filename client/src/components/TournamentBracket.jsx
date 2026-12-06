@@ -1,6 +1,5 @@
-import useApi from '../hooks/useApi';
 import useReveal from '../hooks/useReveal.js';
-import { api } from '../api';
+import useLiveBracket from '../hooks/useLiveBracket.js';
 
 const ROUND_LABELS = {
   R16: 'Round of 16',
@@ -132,7 +131,7 @@ function byRound(matches, round) {
 }
 
 export default function TournamentBracket({ showHeading = true } = {}) {
-  const { data, loading, error } = useApi(() => api.bracket(), []);
+  const { data, loading, error } = useLiveBracket();
   // Re-bind reveal observers after async bracket content mounts (parent pages
   // that call useReveal alone won't re-run when this component finishes loading).
   useReveal();
