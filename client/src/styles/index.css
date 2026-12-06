@@ -2870,9 +2870,52 @@ select {
 }
 
 @media (max-width: 720px) {
-  .match-schedule-table th,
+  .match-schedule-wrap {
+    border: 0;
+    background: transparent;
+  }
+
+  .match-schedule-table {
+    min-width: 0;
+  }
+
+  .match-schedule-table thead {
+    display: none;
+  }
+
+  .match-schedule-table,
+  .match-schedule-table tbody,
+  .match-schedule-table tr,
   .match-schedule-table td {
-    padding: 0.65rem 0.6rem;
-    font-size: 0.82rem;
+    display: block;
+    width: 100%;
+  }
+
+  .match-schedule-table tr {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid rgba(243, 209, 23, 0.35);
+    background: rgba(0, 18, 70, 0.45);
+  }
+
+  .match-schedule-table td {
+    border: 0;
+    padding: 0.2rem 0;
+    text-align: left !important;
+  }
+
+  .match-schedule-table td::before {
+    content: attr(data-label);
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.65rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(243, 209, 23, 0.75);
+    margin-bottom: 0.1rem;
+  }
+
+  .match-schedule-table .match-no {
+    font-size: 1rem;
   }
 }

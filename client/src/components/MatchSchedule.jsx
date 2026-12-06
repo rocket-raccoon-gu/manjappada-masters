@@ -50,11 +50,17 @@ export default function MatchSchedule({ compact = false } = {}) {
               <tbody>
                 {visible.map((row) => (
                   <tr key={row.match_no || `${row.round}-${row.position}`}>
-                    <td className="match-no">{row.match_no}</td>
-                    <td>{row.round_label || row.round}</td>
-                    <td className="fixture-cell">{row.fixture_label}</td>
-                    <td>{formatKickoffDisplay(row.kickoff_at)}</td>
-                    <td className="num">{row.slot_min ?? '—'}</td>
+                    <td className="match-no" data-label="Match No">
+                      {row.match_no}
+                    </td>
+                    <td data-label="Round">{row.round_label || row.round}</td>
+                    <td className="fixture-cell" data-label="Fixture">
+                      {row.fixture_label}
+                    </td>
+                    <td data-label="Kick-off">{formatKickoffDisplay(row.kickoff_at)}</td>
+                    <td className="num" data-label="Slot (min)">
+                      {row.slot_min ?? '—'}
+                    </td>
                   </tr>
                 ))}
               </tbody>
