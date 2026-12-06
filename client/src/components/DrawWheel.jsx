@@ -90,6 +90,7 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
   const spinRef = useRef(null);
   const logoCache = useRef(new Map());
   const rotationRef = useRef(0);
+  const poolSeededRef = useRef(false);
 
   const [poolIds, setPoolIds] = useState([]);
   const [started, setStarted] = useState(false);
@@ -123,9 +124,10 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
     [poolTeams, assignedIds]
   );
 
-  // Seed pool from registered teams (cap 16) once teams load.
+  // Seed pool from registered teams (cap 16) once — never re-fill after Clear pool.
   useEffect(() => {
-    if (poolIds.length || !(teams || []).length) return;
+    if (poolSeededRef.current || !(teams || []).length) return;
+    poolSeededRef.current = true;
     const assigned = historyFromBracket(bracket).map((h) => Number(h.teamId));
     const preferred = [
       ...assigned,
@@ -133,7 +135,7 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
     ].slice(0, 16);
     setPoolIds([...new Set(preferred)]);
     if (assigned.length) setStarted(true);
-  }, [teams, bracket, poolIds.length]);
+  }, [teams, bracket]);
 
   // Keep canvas rotation ref in sync for animation start.
   useEffect(() => {
@@ -494,7 +496,7 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
                 Respin last
               </button>
               <button type="button" className="chip" disabled={busy || spinning} onClick={resetDraw}>
-                Reset draw
+                {busy ? 'Resetting…' : 'Reset draw'}
               </button>
               {!drawComplete && poolIds.length > 0 && (
                 <button
