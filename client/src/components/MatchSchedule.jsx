@@ -36,7 +36,7 @@ export default function MatchSchedule({ compact = false } = {}) {
         {error && <div className="error-box">{error}</div>}
 
         {!loading && !error && (
-          <div className="match-schedule-wrap reveal">
+          <div className="match-schedule-wrap">
             <table className="match-schedule-table">
               <thead>
                 <tr>
