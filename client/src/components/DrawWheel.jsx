@@ -20,14 +20,45 @@ const WHEEL_COLORS = [
   '#e6b800',
 ];
 
+const VIEW = 1000;
+const CX = VIEW / 2;
+const CY = VIEW / 2;
+const RADIUS = 460;
+
 function easeOutCubic(t) {
   return 1 - (1 - t) ** 3;
 }
 
-function shortName(name, max = 14) {
+function shortName(name, max = 18) {
   const raw = String(name || 'Team').trim();
   if (raw.length <= max) return raw;
   return `${raw.slice(0, max - 1)}…`;
+}
+
+function polar(cx, cy, r, angle) {
+  return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+}
+
+function slicePath(index, count) {
+  const slice = (Math.PI * 2) / count;
+  // Start at top (-PI/2)
+  const start = index * slice - Math.PI / 2;
+  const end = start + slice;
+  const large = slice > Math.PI ? 1 : 0;
+  const p1 = polar(CX, CY, RADIUS, start);
+  const p2 = polar(CX, CY, RADIUS, end);
+  return `M ${CX} ${CY} L ${p1.x} ${p1.y} A ${RADIUS} ${RADIUS} 0 ${large} 1 ${p2.x} ${p2.y} Z`;
+}
+
+function labelPose(index, count) {
+  const slice = (Math.PI * 2) / count;
+  const mid = index * slice - Math.PI / 2 + slice / 2;
+  const r = RADIUS * 0.62;
+  const pos = polar(CX, CY, r, mid);
+  // Degrees for SVG rotate; keep text roughly upright on left vs right
+  let deg = (mid * 180) / Math.PI;
+  if (deg > 90 && deg < 270) deg += 180;
+  return { x: pos.x, y: pos.y, deg, mid };
 }
 
 function r16Matches(bracket) {
@@ -36,7 +67,6 @@ function r16Matches(bracket) {
     .sort((a, b) => a.position - b.position);
 }
 
-/** Derive pick history from current R16 assignments (left-to-right, A then B). */
 function historyFromBracket(bracket) {
   const history = [];
   for (const match of r16Matches(bracket)) {
@@ -48,6 +78,7 @@ function historyFromBracket(bracket) {
         side: 'a',
         teamId: match.team_a_id,
         teamName: match.team_a?.name || `Team ${match.team_a_id}`,
+        teamLogo: match.team_a?.logo || null,
       });
     }
     if (match.team_b_id) {
@@ -58,6 +89,7 @@ function historyFromBracket(bracket) {
         side: 'b',
         teamId: match.team_b_id,
         teamName: match.team_b?.name || `Team ${match.team_b_id}`,
+        teamLogo: match.team_b?.logo || null,
       });
     }
   }
@@ -81,24 +113,55 @@ function nextTarget(history) {
   return null;
 }
 
+function ConfettiBurst() {
+  const bits = useMemo(
+    () =>
+      Array.from({ length: 48 }, (_, i) => ({
+        id: i,
+        left: `${(i * 17 + 7) % 100}%`,
+        delay: `${(i % 12) * 0.05}s`,
+        color: WHEEL_COLORS[i % WHEEL_COLORS.length],
+        rotate: `${(i * 37) % 360}deg`,
+      })),
+    []
+  );
+  return (
+    <div className="draw-confetti" aria-hidden>
+      {bits.map((bit) => (
+        <span
+          key={bit.id}
+          className="draw-confetti-bit"
+          style={{
+            left: bit.left,
+            animationDelay: bit.delay,
+            background: bit.color,
+            transform: `rotate(${bit.rotate})`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 /**
- * Wagon-wheel draw for Round of 16.
- * Picks one opponent at a time and persists via onPick / onClearSlots.
+ * Wagon-wheel draw for Round of 16 (SVG — reliable at any size / DPR).
  */
 export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }) {
-  const canvasRef = useRef(null);
   const spinRef = useRef(null);
-  const logoCache = useRef(new Map());
   const rotationRef = useRef(0);
   const poolSeededRef = useRef(false);
+  const presentRef = useRef(null);
 
   const [poolIds, setPoolIds] = useState([]);
   const [started, setStarted] = useState(false);
   const [spinning, setSpinning] = useState(false);
-  const [rotation, setRotation] = useState(0);
+  const [rotationDeg, setRotationDeg] = useState(0);
   const [lastLanded, setLastLanded] = useState(null);
+  const [showReveal, setShowReveal] = useState(false);
   const [localError, setLocalError] = useState('');
   const [pendingRespin, setPendingRespin] = useState(false);
+  const [practiceMode, setPracticeMode] = useState(false);
+  const [presenting, setPresenting] = useState(false);
 
   const teamById = useMemo(() => {
     const map = new Map();
@@ -124,7 +187,6 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
     [poolTeams, assignedIds]
   );
 
-  // Seed pool from registered teams (cap 16) once — never re-fill after Clear pool.
   useEffect(() => {
     if (poolSeededRef.current || !(teams || []).length) return;
     poolSeededRef.current = true;
@@ -137,116 +199,9 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
     if (assigned.length) setStarted(true);
   }, [teams, bracket]);
 
-  // Keep canvas rotation ref in sync for animation start.
   useEffect(() => {
-    rotationRef.current = rotation;
-  }, [rotation]);
-
-  // Preload logos for wheel segments.
-  useEffect(() => {
-    for (const team of remaining) {
-      const src = team.team_logo;
-      if (!src || logoCache.current.has(team.id)) continue;
-      const img = new Image();
-      img.onload = () => {
-        logoCache.current.set(team.id, img);
-      };
-      img.src = src;
-    }
-  }, [remaining]);
-
-  const drawWheel = useCallback(
-    (angle) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      const dpr = window.devicePixelRatio || 1;
-      const cssSize = Math.min(canvas.clientWidth || 320, 420);
-      const size = cssSize * dpr;
-      if (canvas.width !== size || canvas.height !== size) {
-        canvas.width = size;
-        canvas.height = size;
-      }
-      const cx = size / 2;
-      const cy = size / 2;
-      const radius = size * 0.46;
-      ctx.clearRect(0, 0, size, size);
-
-      const slices = remaining.length ? remaining : [{ id: 'empty', team_name: 'Add teams' }];
-      const slice = (Math.PI * 2) / slices.length;
-
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(angle);
-
-      slices.forEach((team, index) => {
-        const start = index * slice - Math.PI / 2;
-        const end = start + slice;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.arc(0, 0, radius, start, end);
-        ctx.closePath();
-        ctx.fillStyle = WHEEL_COLORS[index % WHEEL_COLORS.length];
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-        ctx.lineWidth = Math.max(1.5, size * 0.004);
-        ctx.stroke();
-
-        // Label
-        ctx.save();
-        ctx.rotate(start + slice / 2);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = index % 2 === 0 ? '#ffffff' : '#0b1220';
-        ctx.font = `700 ${Math.max(10, size * 0.028)}px Barlow, system-ui, sans-serif`;
-        const labelX = radius * 0.62;
-        const logo = logoCache.current.get(team.id);
-        if (logo && logo.complete) {
-          const logoSize = Math.min(radius * 0.16, size * 0.06);
-          ctx.drawImage(logo, labelX - logoSize / 2, -logoSize * 1.35, logoSize, logoSize);
-        }
-        ctx.fillText(shortName(team.team_name, slices.length > 10 ? 10 : 14), labelX, 0);
-        ctx.restore();
-      });
-
-      // Hub
-      ctx.beginPath();
-      ctx.arc(0, 0, radius * 0.16, 0, Math.PI * 2);
-      ctx.fillStyle = '#001868';
-      ctx.fill();
-      ctx.strokeStyle = '#f3d117';
-      ctx.lineWidth = Math.max(3, size * 0.008);
-      ctx.stroke();
-      ctx.fillStyle = '#f3d117';
-      ctx.font = `700 ${Math.max(11, size * 0.035)}px Anton, Impact, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('SPIN', 0, 2);
-      ctx.restore();
-
-      // Pointer
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - radius - size * 0.02);
-      ctx.lineTo(cx - size * 0.035, cy - radius + size * 0.05);
-      ctx.lineTo(cx + size * 0.035, cy - radius + size * 0.05);
-      ctx.closePath();
-      ctx.fillStyle = '#e11d2e';
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = Math.max(2, size * 0.005);
-      ctx.stroke();
-    },
-    [remaining]
-  );
-
-  useEffect(() => {
-    drawWheel(rotation);
-  }, [drawWheel, rotation, remaining]);
-
-  useEffect(() => {
-    const onResize = () => drawWheel(rotationRef.current);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [drawWheel]);
+    rotationRef.current = rotationDeg;
+  }, [rotationDeg]);
 
   useEffect(
     () => () => {
@@ -254,6 +209,18 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
     },
     []
   );
+
+  useEffect(() => {
+    function onFsChange() {
+      setPresenting(Boolean(document.fullscreenElement));
+    }
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const nameMax = remaining.length > 12 ? 12 : remaining.length > 8 ? 14 : 18;
+  const logoSize = remaining.length > 12 ? 42 : remaining.length > 8 ? 52 : 64;
+  const fontSize = remaining.length > 12 ? 28 : remaining.length > 8 ? 34 : 40;
 
   function togglePool(id) {
     const num = Number(id);
@@ -277,53 +244,65 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
           ? { team_a_id: Number(team.id) }
           : { team_b_id: Number(team.id) };
       await onPick(match.id, body);
-      setLastLanded({
-        matchNo: currentTarget.matchNo,
-        sideLabel: currentTarget.sideLabel,
-        teamName: team.team_name,
-      });
     },
     [bracket, onPick]
   );
 
+  const revealWinner = useCallback((team, currentTarget, { saved }) => {
+    setLastLanded({
+      matchNo: currentTarget.matchNo,
+      sideLabel: currentTarget.sideLabel,
+      teamName: team.team_name,
+      teamLogo: team.team_logo || null,
+      practice: !saved,
+    });
+    setShowReveal(true);
+  }, []);
+
   const spin = useCallback(() => {
     if (spinning || busy || !started || !target || remaining.length === 0) return;
     setLocalError('');
+    setShowReveal(false);
     setLastLanded(null);
 
     const count = remaining.length;
     const landIndex = Math.floor(Math.random() * count);
-    const slice = (Math.PI * 2) / count;
-    // Pointer is at top (-PI/2). Segment centers are at index*slice after rotation.
-    const targetAngle = (Math.PI * 2 - (landIndex * slice + slice / 2)) % (Math.PI * 2);
+    const sliceDeg = 360 / count;
+    // Pointer at top. Segment i center at i*slice + slice/2 from top, clockwise with positive CSS rotate.
+    const segmentCenter = landIndex * sliceDeg + sliceDeg / 2;
     const turns = 5 + Math.floor(Math.random() * 3);
     const start = rotationRef.current;
-    const startNorm = ((start % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-    let delta = targetAngle - startNorm;
-    if (delta <= 0) delta += Math.PI * 2;
-    const end = start + turns * Math.PI * 2 + delta;
-    const duration = 3800 + Math.random() * 800;
+    const startNorm = ((start % 360) + 360) % 360;
+    // Rotate so segment center lands under pointer (0° / top)
+    let delta = (360 - segmentCenter - startNorm) % 360;
+    if (delta <= 0) delta += 360;
+    const end = start + turns * 360 + delta;
+    const duration = 4200 + Math.random() * 800;
     const t0 = performance.now();
     const currentTarget = target;
     const wheelTeams = remaining;
+    const savePick = !practiceMode;
     setSpinning(true);
 
     const tick = (now) => {
       const t = Math.min(1, (now - t0) / duration);
       const value = start + (end - start) * easeOutCubic(t);
-      setRotation(value);
+      setRotationDeg(value);
       if (t < 1) {
         spinRef.current = requestAnimationFrame(tick);
         return;
       }
       setSpinning(false);
       const chosen = wheelTeams[landIndex];
-      persistPick(chosen, currentTarget).catch((err) => {
-        setLocalError(err.message || 'Failed to save pick');
-      });
+      revealWinner(chosen, currentTarget, { saved: savePick });
+      if (savePick) {
+        persistPick(chosen, currentTarget).catch((err) => {
+          setLocalError(err.message || 'Failed to save pick');
+        });
+      }
     };
     spinRef.current = requestAnimationFrame(tick);
-  }, [spinning, busy, started, target, remaining, persistPick]);
+  }, [spinning, busy, started, target, remaining, practiceMode, persistPick, revealWinner]);
 
   useEffect(() => {
     if (!pendingRespin || busy || spinning || !started || !target || remaining.length === 0) {
@@ -341,6 +320,7 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
     try {
       await onPick(last.matchId, body);
       setLastLanded(null);
+      setShowReveal(false);
     } catch (err) {
       setLocalError(err.message || 'Undo failed');
     }
@@ -351,11 +331,28 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
     if (!window.confirm('Clear all Round of 16 teams from this draw?')) return;
     setLocalError('');
     setLastLanded(null);
+    setShowReveal(false);
     try {
       await onClearSlots();
       setStarted(false);
     } catch (err) {
       setLocalError(err.message || 'Reset failed');
+    }
+  }
+
+  async function togglePresent() {
+    const node = presentRef.current;
+    if (!node) return;
+    try {
+      if (!document.fullscreenElement) {
+        await node.requestFullscreen();
+        setPresenting(true);
+      } else {
+        await document.exitFullscreen();
+        setPresenting(false);
+      }
+    } catch (err) {
+      setLocalError(err.message || 'Fullscreen unavailable');
     }
   }
 
@@ -367,15 +364,29 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
 
   const canStart = poolIds.length >= 2 && poolIds.length <= 16;
   const drawComplete = started && !target;
+  const slices = remaining.length
+    ? remaining
+    : [{ id: 'empty', team_name: 'Add teams', team_logo: null }];
 
   return (
-    <div className="register-panel draw-wheel-panel">
-      <h2>Wagon-wheel draw</h2>
-      <p className="muted">
-        Pick up to 16 registered teams, then spin one opponent at a time for M1 → M8 (Team A, then
-        Team B). Each landing saves to the live bracket. Manual assign and random draw still work
-        below.
-      </p>
+    <div
+      className={`register-panel draw-wheel-panel ${presenting ? 'is-presenting' : ''}`}
+      ref={presentRef}
+    >
+      <div className="draw-wheel-title-row">
+        <div>
+          <h2>Wagon-wheel draw</h2>
+          <p className="muted">
+            Pick 2–16 registered teams, then spin one opponent at a time for M1 → M8. Use Present for
+            a projector-sized view. Practice mode spins without saving.
+          </p>
+        </div>
+        {started && (
+          <button type="button" className="btn btn-primary draw-present-btn" onClick={togglePresent}>
+            {presenting ? 'Exit present' : 'Present'}
+          </button>
+        )}
+      </div>
 
       {!started && (
         <div className="draw-pool">
@@ -435,6 +446,7 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
               onClick={() => {
                 setStarted(true);
                 setLastLanded(null);
+                setShowReveal(false);
                 setLocalError('');
               }}
             >
@@ -457,24 +469,103 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
             </p>
             <p className="muted draw-wheel-remaining">
               {remaining.length} team{remaining.length === 1 ? '' : 's'} left on the wheel
+              {practiceMode ? ' · Practice mode (not saving)' : ''}
             </p>
-            <div className="draw-wheel-canvas-wrap">
-              <canvas ref={canvasRef} className="draw-wheel-canvas" aria-label="Draw wheel" />
+
+            <div className="draw-wheel-arena" aria-label="Draw wheel">
+              <div className="draw-wheel-pointer" aria-hidden />
+              <svg
+                className="draw-wheel-svg"
+                viewBox={`0 0 ${VIEW} ${VIEW}`}
+                role="img"
+                aria-label={`${remaining.length} teams on the wheel`}
+              >
+                <defs>
+                  <clipPath id="draw-wheel-logo-clip">
+                    <circle cx="0" cy={-logoSize / 2 - 8 + logoSize / 2} r={logoSize / 2} />
+                  </clipPath>
+                </defs>
+                <g
+                  style={{
+                    transform: `rotate(${rotationDeg}deg)`,
+                    transformOrigin: `${CX}px ${CY}px`,
+                  }}
+                >
+                  {slices.map((team, index) => {
+                    const pose = labelPose(index, slices.length);
+                    const fill = WHEEL_COLORS[index % WHEEL_COLORS.length];
+                    const ink = index % 2 === 0 ? '#ffffff' : '#0b1220';
+                    return (
+                      <g key={team.id ?? `slice-${index}`}>
+                        <path
+                          d={slicePath(index, slices.length)}
+                          fill={fill}
+                          stroke="#fff"
+                          strokeWidth="4"
+                        />
+                        <g transform={`translate(${pose.x} ${pose.y}) rotate(${pose.deg})`}>
+                          {team.team_logo ? (
+                            <image
+                              href={team.team_logo}
+                              x={-logoSize / 2}
+                              y={-logoSize - 8}
+                              width={logoSize}
+                              height={logoSize}
+                              preserveAspectRatio="xMidYMid slice"
+                              clipPath="url(#draw-wheel-logo-clip)"
+                            />
+                          ) : null}
+                          <text
+                            x="0"
+                            y={team.team_logo ? 22 : 0}
+                            textAnchor="middle"
+                            dominantBaseline="middle"
+                            fill={ink}
+                            fontFamily="Barlow, system-ui, sans-serif"
+                            fontWeight="700"
+                            fontSize={fontSize}
+                          >
+                            {shortName(team.team_name, nameMax)}
+                          </text>
+                        </g>
+                      </g>
+                    );
+                  })}
+                  <circle cx={CX} cy={CY} r="78" fill="#001868" stroke="#f3d117" strokeWidth="10" />
+                  <text
+                    x={CX}
+                    y={CY + 6}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fill="#f3d117"
+                    fontFamily="Anton, Impact, sans-serif"
+                    fontSize="42"
+                    letterSpacing="2"
+                  >
+                    SPIN
+                  </text>
+                </g>
+              </svg>
             </div>
-            {lastLanded && (
-              <p className="draw-wheel-landed" role="status">
-                {lastLanded.matchNo} {lastLanded.sideLabel}: <strong>{lastLanded.teamName}</strong>
-              </p>
-            )}
+
             <div className="admin-bracket-actions draw-wheel-controls">
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary draw-spin-btn"
                 disabled={busy || spinning || drawComplete || remaining.length === 0}
                 onClick={spin}
               >
                 {spinning ? 'Spinning…' : 'Spin'}
               </button>
+              <label className="draw-practice-toggle">
+                <input
+                  type="checkbox"
+                  checked={practiceMode}
+                  disabled={spinning}
+                  onChange={(e) => setPracticeMode(e.target.checked)}
+                />
+                Practice (don&apos;t save)
+              </label>
               <button
                 type="button"
                 className="chip"
@@ -533,6 +624,33 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
                 );
               })}
             </ol>
+          </div>
+        </div>
+      )}
+
+      {showReveal && lastLanded && (
+        <div className="draw-reveal" role="dialog" aria-modal="true" aria-label="Drawn team">
+          <ConfettiBurst />
+          <div className="draw-reveal-card">
+            <p className="draw-reveal-kicker">
+              {lastLanded.matchNo} · {lastLanded.sideLabel}
+              {lastLanded.practice ? ' · Practice' : ''}
+            </p>
+            {lastLanded.teamLogo ? (
+              <img src={lastLanded.teamLogo} alt="" className="draw-reveal-logo" />
+            ) : (
+              <span className="draw-reveal-logo is-placeholder" aria-hidden>
+                {String(lastLanded.teamName || '?').slice(0, 1)}
+              </span>
+            )}
+            <h3 className="draw-reveal-name">{lastLanded.teamName}</h3>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setShowReveal(false)}
+            >
+              Continue
+            </button>
           </div>
         </div>
       )}
