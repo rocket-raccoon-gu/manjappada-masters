@@ -2556,6 +2556,7 @@ select {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-transform: uppercase;
 }
 
 .bracket-score {
@@ -2822,6 +2823,18 @@ select {
   color: var(--blue);
 }
 
+.draw-pool-team-name {
+  text-transform: uppercase;
+}
+
+.draw-wheel-team-label {
+  text-transform: uppercase;
+}
+
+.draw-progress-fixture {
+  text-transform: uppercase;
+}
+
 .draw-wheel-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
@@ -3021,6 +3034,7 @@ select {
 
 .draw-reveal-name {
   margin: 0;
+  text-transform: uppercase;
   font-family: var(--font-display);
   font-size: clamp(2rem, 6vw, 3.4rem);
   letter-spacing: 0.03em;
@@ -3264,6 +3278,7 @@ select {
 
 .match-schedule-table .fixture-cell {
   font-weight: 700;
+  text-transform: uppercase;
 }
 
 .match-schedule-table .num {

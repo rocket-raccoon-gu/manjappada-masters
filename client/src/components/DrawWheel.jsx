@@ -508,7 +508,7 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
                       {String(team.team_name || '?').slice(0, 1)}
                     </span>
                   )}
-                  <span>{team.team_name}</span>
+                  <span className="draw-pool-team-name">{team.team_name}</span>
                 </label>
               );
             })}
@@ -592,6 +592,7 @@ export default function DrawWheel({ teams, bracket, busy, onPick, onClearSlots }
                             />
                           ) : null}
                           <text
+                            className="draw-wheel-team-label"
                             x="0"
                             y={team.team_logo ? 22 : 0}
                             textAnchor="middle"
