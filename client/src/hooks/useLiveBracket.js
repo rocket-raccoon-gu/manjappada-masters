@@ -7,7 +7,11 @@ export const MATCH_DAY_START_MS = Date.parse('2026-12-11T00:00:00+03:00');
 const POLL_MS = 2500;
 const CHANNEL = 'mmfl-bracket-updated';
 const STORAGE_KEY = 'mmfl_bracket_updated_at';
-const CACHE_KEY = 'mmfl_bracket_cache_v1';
+/** Legacy slim cache (logos stripped) — remove on read so refreshes don't paint initials. */
+const LEGACY_LS_KEY = 'mmfl_bracket_cache_v1';
+const IDB_NAME = 'mmfl-bracket-cache';
+const IDB_STORE = 'entries';
+const IDB_KEY = 'bracket_v2';
 /** Quiet background revalidation at most this often before match day (per tab visit still does one). */
 const PRE_MATCH_REVALIDATE_TTL_MS = 6 * 60 * 60 * 1000;
 
@@ -47,65 +51,95 @@ export function bracketVersionFromData(data) {
     .join('|');
 }
 
-function stripLogos(data) {
-  if (!data || typeof data !== 'object') return data;
-  return {
-    ...data,
-    matches: (data.matches || []).map((m) => {
-      const next = { ...m };
-      for (const key of ['team_a', 'team_b', 'winner']) {
-        if (next[key] && typeof next[key] === 'object') {
-          next[key] = { ...next[key], logo: null };
-        }
+function openBracketDb() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('indexedDB unavailable'));
+      return;
+    }
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
       }
-      return next;
-    }),
-  };
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('indexedDB open failed'));
+  });
 }
 
-function readLocalCache() {
-  if (typeof window === 'undefined') return null;
+async function readIdbCache() {
   try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed?.data?.matches) return null;
-    return parsed;
+    const db = await openBracketDb();
+    const entry = await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+    if (!entry?.data?.matches?.length) return null;
+    return entry;
   } catch {
     return null;
   }
 }
 
-function writeLocalCache(data) {
-  if (typeof window === 'undefined' || !data?.matches) return;
+async function writeIdbCache(data) {
+  if (!data?.matches?.length) return;
+  const entry = {
+    savedAt: Date.now(),
+    version: bracketVersionFromData(data),
+    fingerprint: bracketFingerprint(data),
+    data,
+  };
   try {
-    localStorage.setItem(
-      CACHE_KEY,
-      JSON.stringify({
-        savedAt: Date.now(),
-        version: bracketVersionFromData(data),
-        fingerprint: bracketFingerprint(data),
-        data: stripLogos(data),
-      })
-    );
+    const db = await openBracketDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.objectStore(IDB_STORE).put(entry, IDB_KEY);
+    });
   } catch {
-    /* quota / private mode — ignore */
+    /* private mode / quota — ignore */
   }
 }
 
-function clearLocalCache() {
+function clearLegacyLocalStorageCache() {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.removeItem(CACHE_KEY);
+    localStorage.removeItem(LEGACY_LS_KEY);
   } catch {
     /* ignore */
   }
 }
 
+async function clearIdbCache() {
+  clearLegacyLocalStorageCache();
+  try {
+    const db = await openBracketDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.objectStore(IDB_STORE).delete(IDB_KEY);
+    });
+  } catch {
+    /* ignore */
+  }
+}
+
+function clearLocalCache() {
+  clearLegacyLocalStorageCache();
+  // Fire-and-forget IDB clear
+  clearIdbCache();
+}
+
 /**
  * Notify other tabs/windows that bracket data changed.
  * Optional `optimistic` match patch is applied immediately in listeners.
- * Also invalidates this tab's localStorage cache and force-refetches the shared store.
+ * Also invalidates this tab's cache and force-refetches the shared store.
  */
 export function notifyBracketUpdated(optimistic) {
   clearLocalCache();
@@ -142,14 +176,17 @@ function patchMatchInData(data, patch) {
 
 /* ── Module singleton so Home bracket + schedule share one loader ───────── */
 
-const cachedBoot = typeof window !== 'undefined' ? readLocalCache() : null;
+// Do not sync-boot from legacy logo-stripped localStorage (causes initials-only flash).
+if (typeof window !== 'undefined') {
+  clearLegacyLocalStorageCache();
+}
 
 let store = {
-  data: cachedBoot?.data || null,
-  loading: !cachedBoot?.data,
+  data: null,
+  loading: true,
   error: null,
-  fingerprint: cachedBoot?.fingerprint || '',
-  version: cachedBoot?.version || '',
+  fingerprint: '',
+  version: '',
 };
 const listeners = new Set();
 let started = false;
@@ -157,7 +194,7 @@ let inFlight = false;
 let timer = null;
 let channel = null;
 let visitRevalidated = false;
-let lastQuietRevalidateAt = cachedBoot?.savedAt || 0;
+let lastQuietRevalidateAt = 0;
 
 function emit() {
   listeners.forEach((listener) => listener());
@@ -166,6 +203,19 @@ function emit() {
 function setStore(partial) {
   store = { ...store, ...partial };
   emit();
+}
+
+function applyCachedEntry(entry) {
+  if (!entry?.data?.matches?.length) return false;
+  setStore({
+    data: entry.data,
+    fingerprint: entry.fingerprint || bracketFingerprint(entry.data),
+    version: entry.version || bracketVersionFromData(entry.data),
+    loading: false,
+    error: null,
+  });
+  lastQuietRevalidateAt = entry.savedAt || Date.now();
+  return true;
 }
 
 /** Apply an optimistic match patch into the shared live store (instant UI). */
@@ -185,7 +235,7 @@ export function applyOptimisticBracketMatch(patch) {
           loading: false,
           error: null,
         });
-        writeLocalCache(seeded);
+        writeIdbCache(seeded);
       }
     }
     return;
@@ -199,7 +249,7 @@ export function applyOptimisticBracketMatch(patch) {
     loading: false,
     error: null,
   });
-  writeLocalCache(seeded);
+  writeIdbCache(seeded);
 }
 
 async function fetchBracket({ silent = false, force = false } = {}) {
@@ -211,7 +261,7 @@ async function fetchBracket({ silent = false, force = false } = {}) {
     const nextFp = bracketFingerprint(result);
     const nextVer = bracketVersionFromData(result);
     lastQuietRevalidateAt = Date.now();
-    writeLocalCache(result);
+    writeIdbCache(result);
     if (nextFp !== store.fingerprint || !store.data) {
       setStore({
         data: result,
@@ -220,10 +270,15 @@ async function fetchBracket({ silent = false, force = false } = {}) {
         error: null,
         loading: false,
       });
-    } else if (!silent) {
-      setStore({ loading: false, error: null, version: nextVer });
     } else {
-      setStore({ error: null, version: nextVer, loading: false });
+      // Same pairings — still replace so logos from network win over any partial cache.
+      setStore({
+        data: result,
+        fingerprint: nextFp,
+        version: nextVer,
+        error: null,
+        loading: false,
+      });
     }
   } catch (err) {
     if (!store.data) {
@@ -283,20 +338,24 @@ function ensureStarted() {
   if (started || typeof window === 'undefined') return;
   started = true;
 
-  // Stale-while-revalidate: cache already seeded into store; one quiet network pass.
-  if (store.data) {
-    setStore({ loading: false });
-    if (shouldQuietRevalidate()) {
-      visitRevalidated = true;
-      fetchBracket({ silent: true, force: false });
+  // Hydrate full bracket (with logos) from IndexedDB, then quiet revalidate.
+  (async () => {
+    const cached = await readIdbCache();
+    if (cached) {
+      applyCachedEntry(cached);
     }
-  } else {
-    fetchBracket({ silent: false, force: false });
-    visitRevalidated = true;
-  }
+    if (store.data) {
+      if (shouldQuietRevalidate()) {
+        visitRevalidated = true;
+        fetchBracket({ silent: true, force: false });
+      }
+    } else {
+      visitRevalidated = true;
+      await fetchBracket({ silent: false, force: false });
+    }
+  })();
 
   ensureLivePolling();
-  // If page stays open past midnight into match day, start polling.
   if (!timer) {
     const delay = MATCH_DAY_START_MS - Date.now();
     if (delay > 0 && delay < 2147483647) {
@@ -342,7 +401,8 @@ function getSnapshot() {
 
 /**
  * Public bracket feed.
- * Before match day: localStorage SWR, no 2.5s polling, at most one quiet revalidate per visit/TTL.
+ * Before match day: IndexedDB SWR (keeps crest logos), no 2.5s polling,
+ * at most one quiet revalidate per visit/TTL.
  * Match day onward: version poll ~2.5s while visible for live scores.
  */
 export default function useLiveBracket() {
