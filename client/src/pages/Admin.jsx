@@ -62,7 +62,7 @@ export default function Admin() {
       api.registrations(),
       api.matches(),
       api.teams(),
-      api.bracket().catch(() => ({ rounds: ['R16', 'QF', 'SF', 'F'], matches: [] })),
+      api.bracket({ force: true }).catch(() => ({ rounds: ['R16', 'QF', 'SF', 'F'], matches: [] })),
     ]);
     setRegistrationOpen(settings.registration_open);
     setTeamsRegistered(Number(settings.teams_registered) || regs.length || 0);
@@ -118,7 +118,9 @@ export default function Admin() {
         const bracketData =
           result && Array.isArray(result.matches)
             ? result
-            : await api.bracket().catch(() => ({ rounds: ['R16', 'QF', 'SF', 'F'], matches: [] }));
+            : await api
+                .bracket({ force: true })
+                .catch(() => ({ rounds: ['R16', 'QF', 'SF', 'F'], matches: [] }));
         setBracket(bracketData);
       } else {
         await refresh();
@@ -156,10 +158,13 @@ export default function Admin() {
       try {
         await api.bracketUpdateMatch(matchId, body);
         // Soft reconcile without blocking the wheel
-        api.bracket().then((data) => {
-          setBracket(data);
-          notifyBracketUpdated();
-        }).catch(() => {});
+        api
+          .bracket({ force: true })
+          .then((data) => {
+            setBracket(data);
+            notifyBracketUpdated();
+          })
+          .catch(() => {});
       } catch (err) {
         if (previous) {
           const rollback = {

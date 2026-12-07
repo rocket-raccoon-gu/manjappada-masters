@@ -153,8 +153,12 @@ export const api = {
   createMatch: (body) => adminRequest('/api/admin/matches', { method: 'POST', body }),
   updateMatch: (id, body) => adminRequest(`/api/admin/matches/${id}`, { method: 'PATCH', body }),
   deleteMatch: (id) => adminRequest(`/api/admin/matches/${id}`, { method: 'DELETE' }),
-  bracket: async () => {
-    const response = await fetch(`${API_BASE}/api/bracket`, { cache: 'no-store' });
+  bracket: async ({ force = false } = {}) => {
+    const response = await fetch(`${API_BASE}/api/bracket`, {
+      // Public pages may use HTTP cache; admin / forced refresh bypasses it.
+      cache: force ? 'no-store' : 'default',
+      headers: force ? { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } : undefined,
+    });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
       throw new Error(body.error || `Request failed (${response.status})`);

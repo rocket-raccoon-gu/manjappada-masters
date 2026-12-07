@@ -1160,10 +1160,44 @@ app.delete('/admin/matches/:id', async (c) => {
 
 /* ── Knockout bracket fixtures ─────────────────────────────────────────── */
 
+/** Match day 00:00 Asia/Qatar — tighten HTTP cache once scores go live. */
+const MATCH_DAY_START_MS = Date.parse('2026-12-11T00:00:00+03:00');
+
+function bracketCacheControl() {
+  if (Date.now() >= MATCH_DAY_START_MS) {
+    // Live scores: allow brief shared cache, always revalidate in browser.
+    return 'public, max-age=0, s-maxage=5, stale-while-revalidate=30';
+  }
+  // Pre-match: fixtures rarely change — short browser / medium edge cache + SWR.
+  return 'public, max-age=120, s-maxage=300, stale-while-revalidate=86400';
+}
+
+function bracketEtagFromMatches(matches) {
+  const token = (matches || [])
+    .map(
+      (m) =>
+        `${m.id}:${m.team_a_id ?? ''}:${m.team_b_id ?? ''}:${m.score_a ?? ''}:${m.score_b ?? ''}:${m.winner_id ?? ''}:${m.kickoff_at ?? ''}`
+    )
+    .join('|');
+  let hash = 2166136261;
+  for (let i = 0; i < token.length; i += 1) {
+    hash ^= token.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `"b${(hash >>> 0).toString(16)}"`;
+}
+
 app.get('/bracket', async (c) => {
-  c.header('Cache-Control', 'no-store, no-cache, must-revalidate');
-  c.header('Pragma', 'no-cache');
-  return c.json(await listBracket(c.env.DB));
+  const data = await listBracket(c.env.DB);
+  const etag = bracketEtagFromMatches(data.matches);
+  c.header('Cache-Control', bracketCacheControl());
+  c.header('ETag', etag);
+  c.header('Vary', 'Accept-Encoding');
+  const inm = c.req.header('If-None-Match');
+  if (inm && inm === etag) {
+    return c.body(null, 304);
+  }
+  return c.json(data);
 });
 
 /** Cheap change token for live clients — full /bracket only when this differs. */

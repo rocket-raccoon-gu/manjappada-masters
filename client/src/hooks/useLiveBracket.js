@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { api } from '../api';
 
+/** Match day starts 11 Dec 2026 00:00 Asia/Qatar — live score polling resumes then. */
+export const MATCH_DAY_START_MS = Date.parse('2026-12-11T00:00:00+03:00');
+
 const POLL_MS = 2500;
 const CHANNEL = 'mmfl-bracket-updated';
 const STORAGE_KEY = 'mmfl_bracket_updated_at';
+const CACHE_KEY = 'mmfl_bracket_cache_v1';
+/** Quiet background revalidation at most this often before match day (per tab visit still does one). */
+const PRE_MATCH_REVALIDATE_TTL_MS = 6 * 60 * 60 * 1000;
+
+export function isBracketLiveMode(now = Date.now()) {
+  return now >= MATCH_DAY_START_MS;
+}
 
 /** Stable fingerprint ignoring logos so polls don't thrash on large base64 fields. */
 export function bracketFingerprint(data) {
@@ -37,11 +47,74 @@ export function bracketVersionFromData(data) {
     .join('|');
 }
 
+function stripLogos(data) {
+  if (!data || typeof data !== 'object') return data;
+  return {
+    ...data,
+    matches: (data.matches || []).map((m) => {
+      const next = { ...m };
+      for (const key of ['team_a', 'team_b', 'winner']) {
+        if (next[key] && typeof next[key] === 'object') {
+          next[key] = { ...next[key], logo: null };
+        }
+      }
+      return next;
+    }),
+  };
+}
+
+function readLocalCache() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.data?.matches) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalCache(data) {
+  if (typeof window === 'undefined' || !data?.matches) return;
+  try {
+    localStorage.setItem(
+      CACHE_KEY,
+      JSON.stringify({
+        savedAt: Date.now(),
+        version: bracketVersionFromData(data),
+        fingerprint: bracketFingerprint(data),
+        data: stripLogos(data),
+      })
+    );
+  } catch {
+    /* quota / private mode — ignore */
+  }
+}
+
+function clearLocalCache() {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(CACHE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 /**
  * Notify other tabs/windows that bracket data changed.
  * Optional `optimistic` match patch is applied immediately in listeners.
+ * Also invalidates this tab's localStorage cache and force-refetches the shared store.
  */
 export function notifyBracketUpdated(optimistic) {
+  clearLocalCache();
+  if (optimistic?.id) {
+    applyOptimisticBracketMatch(optimistic);
+  }
+  if (started) {
+    fetchBracket({ silent: true, force: true });
+  }
   const ts = String(Date.now());
   try {
     localStorage.setItem(STORAGE_KEY, ts);
@@ -67,20 +140,24 @@ function patchMatchInData(data, patch) {
   return { ...data, matches };
 }
 
-/* ── Module singleton so Home bracket + schedule share one poller ───────── */
+/* ── Module singleton so Home bracket + schedule share one loader ───────── */
+
+const cachedBoot = typeof window !== 'undefined' ? readLocalCache() : null;
 
 let store = {
-  data: null,
-  loading: true,
+  data: cachedBoot?.data || null,
+  loading: !cachedBoot?.data,
   error: null,
-  fingerprint: '',
-  version: '',
+  fingerprint: cachedBoot?.fingerprint || '',
+  version: cachedBoot?.version || '',
 };
 const listeners = new Set();
 let started = false;
 let inFlight = false;
 let timer = null;
 let channel = null;
+let visitRevalidated = false;
+let lastQuietRevalidateAt = cachedBoot?.savedAt || 0;
 
 function emit() {
   listeners.forEach((listener) => listener());
@@ -94,13 +171,11 @@ function setStore(partial) {
 /** Apply an optimistic match patch into the shared live store (instant UI). */
 export function applyOptimisticBracketMatch(patch) {
   if (!patch?.id || !store.data) {
-    // Still seed a minimal structure if we have no data yet
     if (patch?.id) {
       const seeded = patchMatchInData(
         store.data || { rounds: ['R16', 'QF', 'SF', 'F'], matches: [], schedule_note: null },
         patch
       );
-      // If matches empty, don't invent full bracket — wait for fetch
       if (store.data) {
         const nextFp = bracketFingerprint(seeded);
         setStore({
@@ -110,6 +185,7 @@ export function applyOptimisticBracketMatch(patch) {
           loading: false,
           error: null,
         });
+        writeLocalCache(seeded);
       }
     }
     return;
@@ -123,17 +199,20 @@ export function applyOptimisticBracketMatch(patch) {
     loading: false,
     error: null,
   });
+  writeLocalCache(seeded);
 }
 
-async function fetchBracket({ silent = false } = {}) {
+async function fetchBracket({ silent = false, force = false } = {}) {
   if (inFlight) return;
   inFlight = true;
-  if (!silent) setStore({ loading: true, error: null });
+  if (!silent && !store.data) setStore({ loading: true, error: null });
   try {
-    const result = await api.bracket();
+    const result = await api.bracket({ force });
     const nextFp = bracketFingerprint(result);
     const nextVer = bracketVersionFromData(result);
-    if (nextFp !== store.fingerprint) {
+    lastQuietRevalidateAt = Date.now();
+    writeLocalCache(result);
+    if (nextFp !== store.fingerprint || !store.data) {
       setStore({
         data: result,
         fingerprint: nextFp,
@@ -144,47 +223,93 @@ async function fetchBracket({ silent = false } = {}) {
     } else if (!silent) {
       setStore({ loading: false, error: null, version: nextVer });
     } else {
-      setStore({ error: null, version: nextVer });
+      setStore({ error: null, version: nextVer, loading: false });
     }
   } catch (err) {
-    if (!silent) setStore({ error: err.message || 'Something went wrong', loading: false });
+    if (!store.data) {
+      setStore({ error: err.message || 'Something went wrong', loading: false });
+    } else if (!silent) {
+      setStore({ error: err.message || 'Something went wrong', loading: false });
+    }
   } finally {
     inFlight = false;
   }
 }
 
-async function checkVersionThenFetch() {
+async function checkVersionThenFetch({ force = false } = {}) {
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
   if (inFlight) return;
+  if (force) {
+    clearLocalCache();
+    await fetchBracket({ silent: true, force: true });
+    return;
+  }
   try {
     const remote = await api.bracketVersion();
     const remoteVer = remote?.version || remote?.v || '';
     if (!remoteVer || remoteVer !== store.version) {
-      await fetchBracket({ silent: true });
+      await fetchBracket({ silent: true, force: false });
     }
   } catch {
-    // Fall back to full poll if version endpoint unavailable
-    await fetchBracket({ silent: true });
+    await fetchBracket({ silent: true, force: false });
   }
 }
 
-function poll() {
+function shouldQuietRevalidate() {
+  if (isBracketLiveMode()) return true;
+  if (!visitRevalidated) return true;
+  return Date.now() - lastQuietRevalidateAt >= PRE_MATCH_REVALIDATE_TTL_MS;
+}
+
+function poll({ force = false } = {}) {
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-  checkVersionThenFetch();
+  if (force || isBracketLiveMode()) {
+    checkVersionThenFetch({ force });
+    return;
+  }
+  if (shouldQuietRevalidate()) {
+    visitRevalidated = true;
+    fetchBracket({ silent: true, force: false });
+  }
+}
+
+function ensureLivePolling() {
+  if (timer || typeof window === 'undefined') return;
+  if (!isBracketLiveMode()) return;
+  timer = window.setInterval(() => poll({ force: false }), POLL_MS);
 }
 
 function ensureStarted() {
   if (started || typeof window === 'undefined') return;
   started = true;
-  fetchBracket({ silent: false });
-  timer = window.setInterval(poll, POLL_MS);
+
+  // Stale-while-revalidate: cache already seeded into store; one quiet network pass.
+  if (store.data) {
+    setStore({ loading: false });
+    if (shouldQuietRevalidate()) {
+      visitRevalidated = true;
+      fetchBracket({ silent: true, force: false });
+    }
+  } else {
+    fetchBracket({ silent: false, force: false });
+    visitRevalidated = true;
+  }
+
+  ensureLivePolling();
+  // If page stays open past midnight into match day, start polling.
+  if (!timer) {
+    const delay = MATCH_DAY_START_MS - Date.now();
+    if (delay > 0 && delay < 2147483647) {
+      window.setTimeout(() => ensureLivePolling(), delay + 50);
+    }
+  }
 
   const onVisibility = () => {
-    if (document.visibilityState === 'visible') poll();
+    if (document.visibilityState === 'visible') poll({ force: false });
   };
-  const onFocus = () => poll();
+  const onFocus = () => poll({ force: false });
   const onStorage = (event) => {
-    if (event.key === STORAGE_KEY) poll();
+    if (event.key === STORAGE_KEY) poll({ force: true });
   };
 
   document.addEventListener('visibilitychange', onVisibility);
@@ -198,7 +323,7 @@ function ensureStarted() {
       if (optimistic?.id) {
         applyOptimisticBracketMatch(optimistic);
       }
-      poll();
+      poll({ force: true });
     };
   } catch {
     channel = null;
@@ -216,13 +341,13 @@ function getSnapshot() {
 }
 
 /**
- * Live bracket feed: shared poller (~2.5s version check) while the tab is visible.
- * Pauses when hidden, refetches on focus / cross-tab notify.
- * Optimistic patches apply instantly via applyOptimisticBracketMatch / BroadcastChannel.
+ * Public bracket feed.
+ * Before match day: localStorage SWR, no 2.5s polling, at most one quiet revalidate per visit/TTL.
+ * Match day onward: version poll ~2.5s while visible for live scores.
  */
 export default function useLiveBracket() {
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-  const refetch = useCallback(() => fetchBracket({ silent: true }), []);
+  const refetch = useCallback(() => fetchBracket({ silent: true, force: true }), []);
   const bootRef = useRef(false);
   useEffect(() => {
     if (!bootRef.current) {
