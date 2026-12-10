@@ -34,10 +34,10 @@ export default function MatchSchedule({ compact = false } = {}) {
           )}
         </div>
 
-        {loading && <div className="state-box">Loading schedule…</div>}
-        {error && <div className="error-box">{error}</div>}
+        {loading && !rows.length && <div className="state-box">Loading schedule…</div>}
+        {error && !rows.length && <div className="error-box">{error}</div>}
 
-        {!loading && !error && (
+        {!loading && rows.length > 0 && (
           <div className="match-schedule-wrap">
             <table className="match-schedule-table">
               <thead>

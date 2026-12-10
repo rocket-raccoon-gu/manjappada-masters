@@ -96,24 +96,29 @@ export async function ensureBracketSlots(db) {
     );
   }
 
-  // Pre-fill official plan times/slots/match numbers when still empty (admin edits stick).
+  // Pre-fill official plan times/slots/match numbers only when still empty (avoid pointless UPDATEs).
   for (const plan of MATCH_PLAN) {
     statements.push(
       db
         .prepare(
           `UPDATE bracket_matches
            SET
-             match_no = COALESCE(NULLIF(match_no, ''), ?),
+             match_no = ?,
              kickoff_at = COALESCE(kickoff_at, ?),
              slot_min = COALESCE(slot_min, ?),
              updated_at = datetime('now')
-           WHERE round = ? AND position = ?`
+           WHERE round = ? AND position = ?
+             AND (
+               match_no IS NULL OR TRIM(match_no) = ''
+               OR kickoff_at IS NULL OR TRIM(kickoff_at) = ''
+               OR slot_min IS NULL
+             )`
         )
         .bind(plan.match_no, plan.kickoff_at, plan.slot_min, plan.round, plan.position)
     );
   }
 
-  // Align blank/legacy venues to Mesaimeer Sports Club (custom admin venues stick).
+  // Align blank/legacy venues only when stale (admin-custom venues stick).
   statements.push(
     db
       .prepare(
@@ -141,7 +146,11 @@ export async function ensureTournamentVenue(db) {
     .run();
 }
 
-export async function listBracket(db, { ensure = true } = {}) {
+/**
+ * Public reads must pass `{ ensure: false }` — ensureBracketSlots / ensureTournamentVenue
+ * issue INSERT/UPDATE/CREATE on every call and burn the D1 free daily write quota.
+ */
+export async function listBracket(db, { ensure = false } = {}) {
   if (ensure) {
     await ensureBracketSlots(db);
     await ensureTournamentVenue(db);

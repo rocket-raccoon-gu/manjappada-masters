@@ -19,8 +19,6 @@ import {
 } from '../_lib/validation.js';
 import {
   listBracket,
-  ensureBracketSlots,
-  ensureTournamentVenue,
   assignRoundOf16,
   randomDraw,
   updateBracketMatch,
@@ -126,7 +124,12 @@ const app = new Hono().basePath('/api');
 
 app.onError((err, c) => {
   console.error(err);
-  return c.json({ error: err.message || 'Internal server error' }, 500);
+  const raw = String(err?.message || '');
+  // Never leak D1 quota / internal driver text to visitors.
+  if (/D1_ERROR|exceeded D1|free tier|row write limit|row read limit/i.test(raw)) {
+    return c.json({ error: 'Service temporarily busy. Please try again shortly.' }, 503);
+  }
+  return c.json({ error: raw || 'Internal server error' }, 500);
 });
 
 app.get('/settings', async (c) => {
@@ -156,7 +159,7 @@ app.get('/health', async (c) => {
 });
 
 app.get('/tournament', async (c) => {
-  await ensureTournamentVenue(c.env.DB);
+  // Read-only — do not sync venue here (D1 writes belong on admin/migration paths only).
   const row = await c.env.DB.prepare(
     `SELECT id, name, season, venue, start_date, end_date, status
      FROM tournament
@@ -1189,36 +1192,65 @@ function bracketEtagFromMatches(matches) {
   return `"b${(hash >>> 0).toString(16)}"`;
 }
 
+/** In-memory last-good bracket for this isolate when D1 briefly errors. */
+let lastGoodBracket = null;
+
 app.get('/bracket', async (c) => {
-  const data = await listBracket(c.env.DB);
-  const etag = bracketEtagFromMatches(data.matches);
   c.header('Cache-Control', bracketCacheControl());
-  c.header('ETag', etag);
   c.header('Vary', 'Accept-Encoding');
-  const inm = c.req.header('If-None-Match');
-  if (inm && inm === etag) {
-    return c.body(null, 304);
+  try {
+    // ensure:false — public GETs must not INSERT/UPDATE/CREATE (D1 free write quota).
+    const data = await listBracket(c.env.DB, { ensure: false });
+    lastGoodBracket = data;
+    const etag = bracketEtagFromMatches(data.matches);
+    c.header('ETag', etag);
+    const inm = c.req.header('If-None-Match');
+    if (inm && inm === etag) {
+      return c.body(null, 304);
+    }
+    return c.json(data);
+  } catch (err) {
+    console.error('bracket read failed', err);
+    if (lastGoodBracket?.matches?.length) {
+      const etag = bracketEtagFromMatches(lastGoodBracket.matches);
+      c.header('ETag', etag);
+      c.header('X-Bracket-Fallback', 'memory');
+      return c.json(lastGoodBracket);
+    }
+    return c.json(
+      {
+        error: 'Fixtures temporarily unavailable',
+        rounds: ['R16', 'QF', 'SF', 'F'],
+        schedule_note: '5 minutes gap between all matches',
+        matches: [],
+      },
+      503
+    );
   }
-  return c.json(data);
 });
 
 /** Cheap change token for live clients — full /bracket only when this differs. */
 app.get('/bracket/version', async (c) => {
   c.header('Cache-Control', 'no-store, no-cache, must-revalidate');
   c.header('Pragma', 'no-cache');
-  await ensureBracketSlots(c.env.DB);
-  const { results } = await c.env.DB.prepare(
-    `SELECT id, team_a_id, team_b_id, score_a, score_b, winner_id, updated_at
-     FROM bracket_matches
-     ORDER BY id ASC`
-  ).all();
-  const version = (results || [])
-    .map(
-      (m) =>
-        `${m.id}:${m.team_a_id ?? ''}:${m.team_b_id ?? ''}:${m.score_a ?? ''}:${m.score_b ?? ''}:${m.winner_id ?? ''}:${m.updated_at ?? ''}`
-    )
-    .join('|');
-  return c.json({ version });
+  try {
+    // Read-only version probe — never ensure/seed on this hot path.
+    const { results } = await c.env.DB.prepare(
+      `SELECT id, team_a_id, team_b_id, score_a, score_b, winner_id, updated_at
+       FROM bracket_matches
+       ORDER BY id ASC`
+    ).all();
+    const version = (results || [])
+      .map(
+        (m) =>
+          `${m.id}:${m.team_a_id ?? ''}:${m.team_b_id ?? ''}:${m.score_a ?? ''}:${m.score_b ?? ''}:${m.winner_id ?? ''}:${m.updated_at ?? ''}`
+      )
+      .join('|');
+    return c.json({ version });
+  } catch (err) {
+    console.error('bracket version failed', err);
+    return c.json({ version: '', unavailable: true }, 503);
+  }
 });
 
 app.post('/admin/bracket/draw', async (c) => {

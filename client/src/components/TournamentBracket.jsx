@@ -119,10 +119,10 @@ export default function TournamentBracket({ showHeading = true } = {}) {
           </h2>
         )}
 
-        {loading && <div className="state-box">Loading bracket…</div>}
-        {error && <div className="error-box">{error}</div>}
+        {loading && !matches.length && <div className="state-box">Loading bracket…</div>}
+        {error && !matches.length && <div className="error-box">{error}</div>}
 
-        {!loading && !error && (
+        {!loading && matches.length > 0 && (
           <>
             <div className="bracket-scroll reveal">
               <div className="bracket-board" role="img" aria-label="Tournament knockout bracket">

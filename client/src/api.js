@@ -91,7 +91,20 @@ export const api = {
   standings: () => request('/api/standings'),
   scorers: () => request('/api/players/scorers'),
   health: () => request('/api/health'),
-  settings: () => request('/api/settings'),
+  settings: async () => {
+    try {
+      return await request('/api/settings');
+    } catch {
+      // Fail closed — never flash Join Now when settings/D1 is unavailable.
+      return {
+        registration_open: false,
+        teams_registered: 16,
+        max_teams: 17,
+        at_capacity: false,
+        accepting_registrations: false,
+      };
+    }
+  },
   registrations: () => request('/api/registrations'),
   registration: (id) => request(`/api/registrations/${id}`),
   registerTeam: async (payload) => {

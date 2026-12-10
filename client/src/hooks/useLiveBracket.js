@@ -12,9 +12,39 @@ const LEGACY_LS_KEY = 'mmfl_bracket_cache_v1';
 const IDB_NAME = 'mmfl-bracket-cache';
 const IDB_STORE = 'entries';
 /** Bump when public bracket display must ignore stale offline cache (e.g. team renames). */
-const IDB_KEY = 'bracket_v5';
+const IDB_KEY = 'bracket_v6';
 /** Quiet background revalidation at most this often before match day (per tab visit still does one). */
 const PRE_MATCH_REVALIDATE_TTL_MS = 6 * 60 * 60 * 1000;
+
+let bundledSnapshotPromise = null;
+
+function loadBundledSnapshot() {
+  if (!bundledSnapshotPromise) {
+    bundledSnapshotPromise = import('../data/bracketSnapshot.json')
+      .then((mod) => mod.default || mod)
+      .catch(() => null);
+  }
+  return bundledSnapshotPromise;
+}
+
+function softErrorMessage(err) {
+  const raw = String(err?.message || err || '');
+  if (/D1_ERROR|exceeded D1|free tier|row write|row read|temporarily|503|unavailable/i.test(raw)) {
+    return null; // keep UI clean when we already have cached/snapshot fixtures
+  }
+  return raw || null;
+}
+
+async function applyBundledSnapshot() {
+  const snap = await loadBundledSnapshot();
+  if (!snap?.matches?.length) return false;
+  return applyCachedEntry({
+    data: snap,
+    fingerprint: bracketFingerprint(snap),
+    version: bracketVersionFromData(snap),
+    savedAt: 0,
+  });
+}
 
 export function isBracketLiveMode(now = Date.now()) {
   return now >= MATCH_DAY_START_MS;
@@ -282,10 +312,21 @@ async function fetchBracket({ silent = false, force = false } = {}) {
       });
     }
   } catch (err) {
-    if (!store.data) {
-      setStore({ error: err.message || 'Something went wrong', loading: false });
-    } else if (!silent) {
-      setStore({ error: err.message || 'Something went wrong', loading: false });
+    // Prefer any known good fixtures over raw API / D1 quota errors.
+    if (!store.data?.matches?.length) {
+      const usedSnap = await applyBundledSnapshot();
+      if (usedSnap) {
+        setStore({ error: null, loading: false });
+      } else {
+        const soft = softErrorMessage(err);
+        setStore({
+          error: soft || 'Fixtures are temporarily unavailable. Please refresh shortly.',
+          loading: false,
+        });
+      }
+    } else {
+      // Keep showing cached/snapshot data; never paint D1_ERROR for visitors.
+      setStore({ error: null, loading: false });
     }
   } finally {
     inFlight = false;
@@ -339,11 +380,13 @@ function ensureStarted() {
   if (started || typeof window === 'undefined') return;
   started = true;
 
-  // Hydrate full bracket (with logos) from IndexedDB, then quiet revalidate.
+  // Hydrate full bracket (with logos) from IndexedDB → bundled snapshot, then quiet revalidate.
   (async () => {
     const cached = await readIdbCache();
     if (cached) {
       applyCachedEntry(cached);
+    } else {
+      await applyBundledSnapshot();
     }
     if (store.data) {
       if (shouldQuietRevalidate()) {
