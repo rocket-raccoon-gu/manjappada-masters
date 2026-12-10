@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { KICKOFF_MS } from '../data/matchPlan.js';
 
-/** Kickoff: 11 December 2026, 00:00 Asia/Qatar (UTC+3) */
-export const EVENT_START_MS = Date.parse('2026-12-11T00:00:00+03:00');
+/** Kickoff: 11 December 2026, 14:30 Asia/Qatar (UTC+3) — M1 first whistle. */
+export const EVENT_START_MS = KICKOFF_MS;
 
 function splitRemaining(ms) {
   const total = Math.max(0, ms);

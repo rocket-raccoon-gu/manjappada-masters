@@ -4,6 +4,9 @@
  * Day kickoff 02:30 PM — schedule shifted −30 min from prior 03:00 PM plan.
  */
 export const TOURNAMENT_DATE = '2026-12-11';
+/** M1 kickoff — always parse with explicit Qatar offset so countdown is correct worldwide. */
+export const KICKOFF_ISO = '2026-12-11T14:30:00+03:00';
+export const KICKOFF_MS = Date.parse(KICKOFF_ISO);
 export const SCHEDULE_NOTE = '5 minutes gap between all matches';
 
 export const MATCH_PLAN = [
