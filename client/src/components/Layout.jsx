@@ -34,10 +34,14 @@ export default function Layout() {
               </NavLink>
             ))}
             <NavLink to="/team">Team login</NavLink>
-            {registrationOpen && (
+            {registrationOpen ? (
               <NavLink to="/register" className="nav-cta">
                 Join Now
               </NavLink>
+            ) : (
+              <span className="nav-reg-closed" aria-label="Registration closed">
+                Registration closed
+              </span>
             )}
           </nav>
           <img

@@ -134,11 +134,11 @@ app.get('/settings', async (c) => {
     return c.json(await getRegistrationStatus(c.env.DB));
   } catch {
     return c.json({
-      registration_open: true,
+      registration_open: false,
       teams_registered: 0,
       max_teams: MAX_TEAMS,
       at_capacity: false,
-      accepting_registrations: true,
+      accepting_registrations: false,
     });
   }
 });

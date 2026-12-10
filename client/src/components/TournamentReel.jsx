@@ -64,10 +64,12 @@ export default function TournamentReel() {
               <h2>{slide.title}</h2>
               <p>{slide.copy}</p>
               <div className="cta-row">
-                {registrationOpen && (
+                {registrationOpen ? (
                   <Link className="btn btn-primary" to="/register">
                     Join Now
                   </Link>
+                ) : (
+                  <span className="reg-closed-badge">Registration closed</span>
                 )}
                 <Link className="btn btn-ghost" to="/rules">
                   Read rules

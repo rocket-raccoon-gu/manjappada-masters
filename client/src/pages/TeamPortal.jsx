@@ -242,7 +242,7 @@ export default function TeamPortal() {
                   </Link>
                 ) : (
                   <p className="muted" style={{ margin: 0 }}>
-                    Registration closed — maximum of 17 teams reached.
+                    Registration closed.
                   </p>
                 )}
               </div>

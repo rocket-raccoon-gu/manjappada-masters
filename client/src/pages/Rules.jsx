@@ -284,9 +284,12 @@ export default function Rules() {
                 Join Now
               </Link>
             ) : (
-              <Link className="btn btn-primary" to="/team">
-                Team login
-              </Link>
+              <>
+                <span className="reg-closed-badge on-light">Registration closed</span>
+                <Link className="btn btn-primary" to="/team">
+                  Team login
+                </Link>
+              </>
             )}
           </div>
         </div>

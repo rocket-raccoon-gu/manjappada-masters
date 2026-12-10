@@ -167,7 +167,7 @@ export default function Register() {
             <p>
               {atCapacity
                 ? `Maximum of ${MAX_TEAMS} teams reached. New team registration is closed.`
-                : 'Team registration is not open right now.'}{' '}
+                : 'Registration closed. New teams cannot join at this time.'}{' '}
               Already registered? Use Team login to manage your squad.
             </p>
           </div>

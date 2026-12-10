@@ -7,6 +7,7 @@ import TournamentReel from '../components/TournamentReel.jsx';
 import TournamentBracket from '../components/TournamentBracket.jsx';
 import MatchSchedule from '../components/MatchSchedule.jsx';
 import HeroCountdown from '../components/HeroCountdown.jsx';
+import FeaturedFirstMatch from '../components/FeaturedFirstMatch.jsx';
 import { isRegistrationAccepting } from '../utils/registration.js';
 
 export default function Home() {
@@ -78,13 +79,18 @@ export default function Home() {
               </p>
             </div>
             <div className="cta-row">
-              {registrationOpen && (
+              {registrationOpen ? (
                 <Link className="btn btn-primary" to="/register">
                   Join Now
                 </Link>
+              ) : (
+                <span className="reg-closed-badge">Registration closed</span>
               )}
               <Link className="btn btn-ghost" to="/fixtures">
                 View fixtures
+              </Link>
+              <Link className="btn btn-ghost" to="/team">
+                Team login
               </Link>
               <Link className="btn btn-ghost" to="/rules">
                 Rules
@@ -93,6 +99,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <FeaturedFirstMatch />
 
       <TournamentReel />
 
