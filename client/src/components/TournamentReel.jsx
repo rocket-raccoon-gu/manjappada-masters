@@ -7,7 +7,7 @@ import { isRegistrationAccepting } from '../utils/registration.js';
 const SLIDES = [
   {
     src: '/motion/kickoff.jpg',
-    eyebrow: '11 December · Doha',
+    eyebrow: '11 December · Mesaimeer Sports Club',
     title: 'Night kickoff energy',
     copy: 'Floodlights up for Masters Cup 2026 — 7’s knockout under the Qatar sky.',
   },

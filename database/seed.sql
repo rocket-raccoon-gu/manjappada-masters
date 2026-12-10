@@ -1,7 +1,7 @@
 USE manjappada_masters;
 
 INSERT INTO tournament (name, season, venue, start_date, end_date, status) VALUES
-('Manjappada Masters Club Cup', '2026', 'Manjappada Ground', '2026-03-01', '2026-04-20', 'live');
+('Manjappada Masters Club Cup', '2026', 'Mesaimeer Sports Club', '2026-03-01', '2026-04-20', 'live');
 
 INSERT INTO teams (name, short_name, city, primary_color, secondary_color, coach, founded_year) VALUES
 ('Manjappada United', 'MJU', 'Manjappada', '#000c24', '#d2a047', 'Ravi Krishnan', 2012),
@@ -49,15 +49,15 @@ INSERT INTO players (team_id, name, jersey_number, position, age) VALUES
 (8, 'Adarsh P', 9, 'FW', 24);
 
 INSERT INTO matches (tournament_id, home_team_id, away_team_id, matchday, kickoff_at, venue, status, home_score, away_score) VALUES
-(1, 1, 2, 1, '2026-03-02 16:00:00', 'Manjappada Ground', 'finished', 2, 1),
+(1, 1, 2, 1, '2026-03-02 16:00:00', 'Mesaimeer Sports Club', 'finished', 2, 1),
 (1, 3, 4, 1, '2026-03-02 18:30:00', 'Highland Arena', 'finished', 1, 1),
 (1, 5, 6, 1, '2026-03-03 16:00:00', 'Harbor Stadium', 'finished', 3, 0),
 (1, 7, 8, 1, '2026-03-03 18:30:00', 'Tiger Park', 'finished', 2, 2),
-(1, 1, 3, 2, '2026-03-09 16:00:00', 'Manjappada Ground', 'finished', 1, 0),
+(1, 1, 3, 2, '2026-03-09 16:00:00', 'Mesaimeer Sports Club', 'finished', 1, 0),
 (1, 2, 5, 2, '2026-03-09 18:30:00', 'Coastal Field', 'finished', 0, 2),
 (1, 4, 7, 2, '2026-03-10 16:00:00', 'Valley Ground', 'finished', 1, 3),
 (1, 6, 8, 2, '2026-03-10 18:30:00', 'Sunrise Pitch', 'finished', 2, 1),
-(1, 1, 5, 3, '2026-03-16 16:00:00', 'Manjappada Ground', 'finished', 2, 2),
+(1, 1, 5, 3, '2026-03-16 16:00:00', 'Mesaimeer Sports Club', 'finished', 2, 2),
 (1, 2, 4, 3, '2026-03-16 18:30:00', 'Coastal Field', 'finished', 1, 0),
 (1, 3, 7, 3, '2026-03-17 16:00:00', 'Highland Arena', 'live', NULL, NULL),
 (1, 6, 1, 4, '2026-03-23 16:00:00', 'Sunrise Pitch', 'scheduled', NULL, NULL),

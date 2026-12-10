@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import useLiveBracket from '../hooks/useLiveBracket.js';
 import {
   SCHEDULE_NOTE,
+  VENUE_DISPLAY,
   enrichMatchesWithPlan,
   formatKickoffDisplay,
 } from '../data/matchPlan.js';
@@ -24,7 +25,7 @@ export default function MatchSchedule({ compact = false } = {}) {
           <div>
             {!compact && <h2 id="match-schedule-heading">Match Schedule</h2>}
             <p className="match-schedule-note">{note}</p>
-            <p className="muted">11 December 2026 · Asia/Qatar</p>
+            <p className="muted">11 December 2026 · {VENUE_DISPLAY}</p>
           </div>
           {compact && (
             <Link to="/fixtures#match-schedule" className="muted">

@@ -12,7 +12,7 @@ const LEGACY_LS_KEY = 'mmfl_bracket_cache_v1';
 const IDB_NAME = 'mmfl-bracket-cache';
 const IDB_STORE = 'entries';
 /** Bump when public bracket display must ignore stale offline cache (e.g. team renames). */
-const IDB_KEY = 'bracket_v3';
+const IDB_KEY = 'bracket_v4';
 /** Quiet background revalidation at most this often before match day (per tab visit still does one). */
 const PRE_MATCH_REVALIDATE_TTL_MS = 6 * 60 * 60 * 1000;
 

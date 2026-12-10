@@ -990,7 +990,7 @@ function BracketMatchEditor({ match, busy, onSave }) {
         </label>
         <label className="form-span">
           Venue
-          <input value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="Manjappada Ground" />
+          <input value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="Mesaimeer Sports Club" />
         </label>
       </div>
       <div className="cta-row">
@@ -1069,7 +1069,7 @@ function FixtureForm({ options, nextMatchday: matchdayDefault, busy, onCreate })
   const [home, setHome] = useState(options[0]?.key || '');
   const [away, setAway] = useState(options[1]?.key || '');
   const [kickoff, setKickoff] = useState('');
-  const [venue, setVenue] = useState('Manjappada Ground');
+  const [venue, setVenue] = useState('Mesaimeer Sports Club');
   const [matchday, setMatchday] = useState(matchdayDefault || 1);
 
   useEffect(() => {

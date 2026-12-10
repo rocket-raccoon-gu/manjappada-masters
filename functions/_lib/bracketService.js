@@ -9,7 +9,9 @@ import {
   shuffle,
   emptyBracketSlots,
 } from './bracket.js';
-import { MATCH_PLAN, planForSlot, SCHEDULE_NOTE } from './matchPlan.js';
+import { MATCH_PLAN, planForSlot, SCHEDULE_NOTE, VENUE_NAME } from './matchPlan.js';
+
+const STALE_VENUE_SQL = `(venue IS NULL OR TRIM(venue) = '' OR venue IN ('Doha', 'Manjappada Ground') OR venue LIKE 'Park House%')`;
 
 const MATCH_SELECT = `
   SELECT
@@ -111,13 +113,39 @@ export async function ensureBracketSlots(db) {
     );
   }
 
+  // Align blank/legacy venues to Mesaimeer Sports Club (custom admin venues stick).
+  statements.push(
+    db
+      .prepare(
+        `UPDATE bracket_matches
+         SET venue = ?, updated_at = datetime('now')
+         WHERE ${STALE_VENUE_SQL}`
+      )
+      .bind(VENUE_NAME)
+  );
+
   if (statements.length) {
     await db.batch(statements);
   }
 }
 
+/** Keep tournament.venue in sync with the public venue name. */
+export async function ensureTournamentVenue(db) {
+  await db
+    .prepare(
+      `UPDATE tournament
+       SET venue = ?
+       WHERE ${STALE_VENUE_SQL}`
+    )
+    .bind(VENUE_NAME)
+    .run();
+}
+
 export async function listBracket(db, { ensure = true } = {}) {
-  if (ensure) await ensureBracketSlots(db);
+  if (ensure) {
+    await ensureBracketSlots(db);
+    await ensureTournamentVenue(db);
+  }
   const { results } = await db
     .prepare(`${MATCH_SELECT} ORDER BY
       CASE m.round

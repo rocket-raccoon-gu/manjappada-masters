@@ -20,6 +20,7 @@ import {
 import {
   listBracket,
   ensureBracketSlots,
+  ensureTournamentVenue,
   assignRoundOf16,
   randomDraw,
   updateBracketMatch,
@@ -72,7 +73,7 @@ async function getTournamentId(db) {
       `INSERT INTO tournament (name, season, venue, start_date, end_date, status)
        VALUES (?, ?, ?, ?, ?, ?)`
     )
-    .bind("Masters 7's Football Cup", '2026', 'Doha', '2026-01-01', '2026-12-31', 'live')
+    .bind("Masters 7's Football Cup", '2026', 'Mesaimeer Sports Club', '2026-01-01', '2026-12-31', 'live')
     .run();
   return created.meta.last_row_id;
 }
@@ -155,6 +156,7 @@ app.get('/health', async (c) => {
 });
 
 app.get('/tournament', async (c) => {
+  await ensureTournamentVenue(c.env.DB);
   const row = await c.env.DB.prepare(
     `SELECT id, name, season, venue, start_date, end_date, status
      FROM tournament

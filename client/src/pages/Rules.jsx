@@ -3,11 +3,12 @@ import { api } from '../api';
 import useApi from '../hooks/useApi';
 import useReveal from '../hooks/useReveal.js';
 import { isRegistrationAccepting } from '../utils/registration.js';
+import { VENUE_DISPLAY } from '../data/matchPlan.js';
 
 const DOCX_HREF = '/docs/Masters-Cup-2026-Rules-Regulations-By-Laws-Ver2.0.docx';
 
 const facts = [
-  { label: 'Venue', value: 'Park House School, Abu Hamour, Doha' },
+  { label: 'Venue', value: VENUE_DISPLAY },
   { label: 'Date', value: '11 December 2026' },
   { label: 'Kickoff', value: '02:30 PM' },
   { label: 'Registration', value: '70135305' },
@@ -140,7 +141,7 @@ const sections = [
     items: [
       '8.1 Play at own risk; each player owns fitness and medical condition.',
       '8.2 First aid is provided. Organizer / Committee are not liable for injuries, medical issues, or lost belongings.',
-      '8.3 Teams bear costs from venue or local rule breaches and must care for school property.',
+      '8.3 Teams bear costs from venue or local rule breaches and must care for venue property.',
     ],
   },
   {

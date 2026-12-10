@@ -5,6 +5,9 @@
  * Note: 5 minutes gap between all matches.
  */
 export const TOURNAMENT_DATE = '2026-12-11';
+export const VENUE_NAME = 'Mesaimeer Sports Club';
+export const VENUE_CITY = 'Doha, Qatar';
+export const VENUE_DISPLAY = `${VENUE_NAME}, ${VENUE_CITY}`;
 export const SCHEDULE_NOTE = '5 minutes gap between all matches';
 
 /** @type {Array<{ match_no: string, round: string, position: number, round_label: string, subtitle?: string|null, kickoff_at: string, slot_min: number, feeder_a: string|null, feeder_b: string|null, feeder_kind?: 'winner'|'loser' }>} */

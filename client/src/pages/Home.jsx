@@ -74,7 +74,7 @@ export default function Home() {
           <div className="container hero-band-inner">
             <div className="hero-content">
               <p className="hero-copy">
-                Masters teams · Age 35 &amp; above · December 11 · Follow fixtures, standings, and every club in the race.
+                Masters teams · Age 35 &amp; above · December 11 · Mesaimeer Sports Club, Doha · Follow fixtures, standings, and every club in the race.
               </p>
             </div>
             <div className="cta-row">

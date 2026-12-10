@@ -60,7 +60,7 @@ export default function Layout() {
           </span>
           <NavLink to="/rules">Rules &amp; Regulations</NavLink>
           <NavLink to="/sponsors">Partners</NavLink>
-          <span>Manjappada Qatar</span>
+          <span>Mesaimeer Sports Club · Doha, Qatar</span>
         </div>
       </footer>
     </div>

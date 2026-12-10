@@ -7,6 +7,10 @@ export const TOURNAMENT_DATE = '2026-12-11';
 /** M1 kickoff — always parse with explicit Qatar offset so countdown is correct worldwide. */
 export const KICKOFF_ISO = '2026-12-11T14:30:00+03:00';
 export const KICKOFF_MS = Date.parse(KICKOFF_ISO);
+export const VENUE_NAME = 'Mesaimeer Sports Club';
+export const VENUE_CITY = 'Doha, Qatar';
+/** Public display string used on rules, schedule headers, meta, and admin defaults. */
+export const VENUE_DISPLAY = `${VENUE_NAME}, ${VENUE_CITY}`;
 export const SCHEDULE_NOTE = '5 minutes gap between all matches';
 
 export const MATCH_PLAN = [
