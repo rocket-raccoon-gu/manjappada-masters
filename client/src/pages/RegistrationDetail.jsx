@@ -52,10 +52,6 @@ export default function RegistrationDetail() {
                       <dt>Manager Name</dt>
                       <dd>{data.manager_name}</dd>
                     </div>
-                    <div>
-                      <dt>Mobile Number</dt>
-                      <dd>{data.contact_number}</dd>
-                    </div>
                   </dl>
                 </div>
                 <div className="role-level-card">
@@ -64,10 +60,6 @@ export default function RegistrationDetail() {
                     <div>
                       <dt>Captain Name</dt>
                       <dd>{data.captain_name}</dd>
-                    </div>
-                    <div>
-                      <dt>Mobile Number</dt>
-                      <dd>{data.captain_mobile}</dd>
                     </div>
                   </dl>
                 </div>

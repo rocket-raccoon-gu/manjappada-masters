@@ -443,14 +443,13 @@ app.get('/players/scorers', async (c) => {
 });
 
 app.get('/registrations', async (c) => {
+  // Public list: never expose manager/captain mobiles (admin + team portal keep them).
   const { results } = await c.env.DB.prepare(
     `SELECT
        r.id,
        r.team_name,
        r.manager_name,
-       r.contact_number,
        r.captain_name,
-       r.captain_mobile,
        r.team_logo,
        r.created_at,
        (
@@ -469,9 +468,9 @@ app.get('/registrations', async (c) => {
 
 app.get('/registrations/:id', async (c) => {
   const id = c.req.param('id');
+  // Public detail: names + logo only — mobiles stay off the public network response.
   const registration = await c.env.DB.prepare(
-    `SELECT id, team_name, manager_name, contact_number, captain_name, captain_mobile,
-            team_logo, created_at
+    `SELECT id, team_name, manager_name, captain_name, team_logo, created_at
      FROM team_registrations WHERE id = ?`
   )
     .bind(id)
