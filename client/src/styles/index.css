@@ -3620,3 +3620,30 @@ select {
   font-size: 0.75rem;
   opacity: 0.85;
 }
+
+.featured-match-kicker.is-live {
+  color: #ff5a5a;
+}
+
+.featured-match-kicker.is-live::before {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: currentColor;
+  animation: featured-live-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes featured-live-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.featured-match-pens {
+  display: block;
+  font-size: 0.75rem;
+  text-align: center;
+}

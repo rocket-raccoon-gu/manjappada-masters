@@ -5,6 +5,7 @@ import {
   displayScore,
   enrichMatchesWithPlan,
   formatKickoffDisplay,
+  penaltyNote,
 } from '../data/matchPlan.js';
 
 function Crest({ team }) {
@@ -24,9 +25,24 @@ function Crest({ team }) {
 export default function FeaturedFirstMatch() {
   const { data, loading } = useLiveBracket();
   const matches = enrichMatchesWithPlan(data?.matches || []);
+  const byKickoff = matches
+    .slice()
+    .sort((a, b) => String(a.kickoff_at || '').localeCompare(String(b.kickoff_at || '')));
   const match =
-    matches.find((m) => m.match_no === 'M1') ||
-    matches.find((m) => m.round === 'R16' && m.position === 0);
+    byKickoff.find((m) => !m.winner_id && m.team_a?.id && m.team_b?.id) ||
+    matches.find((m) => m.match_no === 'M16') ||
+    matches.find((m) => m.match_no === 'M1');
+  const isFinished = Boolean(match?.winner_id);
+  const isLive = !isFinished && (match?.score_a != null || match?.score_b != null);
+  const kicker = isFinished
+    ? match?.match_no === 'M16'
+      ? 'Champions decided'
+      : 'Result'
+    : isLive
+      ? 'Live now'
+      : match?.match_no === 'M1'
+        ? 'First match'
+        : 'Next match';
 
   if (loading && !match) {
     return (
@@ -51,9 +67,9 @@ export default function FeaturedFirstMatch() {
       <div className="container">
         <article className="featured-match">
           <div className="featured-match-rail">
-            <p className="featured-match-kicker">First match</p>
+            <p className={`featured-match-kicker${isLive ? ' is-live' : ''}`}>{kicker}</p>
             <h2 id="featured-match-heading">
-              {match.match_no || 'M1'} · Round of 16
+              {match.match_no || 'M1'} · {match.round_label || 'Round of 16'}
             </h2>
             <p className="featured-match-meta">
               <span>{dateLabel}</span>
@@ -74,6 +90,7 @@ export default function FeaturedFirstMatch() {
               aria-label={`Score ${displayScore(match.score_a)} to ${displayScore(match.score_b)}`}
             >
               {displayScore(match.score_a)} - {displayScore(match.score_b)}
+              {penaltyNote(match) ? <small className="featured-match-pens">({penaltyNote(match)})</small> : null}
             </div>
             <div className="featured-match-side">
               <Crest team={match.team_b} />
