@@ -1,5 +1,6 @@
 import TournamentBracket from '../components/TournamentBracket.jsx';
 import MatchSchedule from '../components/MatchSchedule.jsx';
+import TopScorers from '../components/TopScorers.jsx';
 import useReveal from '../hooks/useReveal.js';
 
 export default function Fixtures() {
@@ -17,6 +18,7 @@ export default function Fixtures() {
       </section>
       <TournamentBracket showHeading={false} />
       <MatchSchedule />
+      <TopScorers />
     </>
   );
 }

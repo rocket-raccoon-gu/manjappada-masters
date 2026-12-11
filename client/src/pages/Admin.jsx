@@ -674,6 +674,14 @@ function BracketManager({
     }))
   );
   const [assignFeedback, setAssignFeedback] = useState('');
+  const [scorerEntries, setScorerEntries] = useState([]);
+
+  useEffect(() => {
+    api
+      .bracketScorers()
+      .then((data) => setScorerEntries(data.entries || []))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const next = (bracket.matches || [])
@@ -882,7 +890,18 @@ function BracketManager({
               match={match}
               busy={busy}
               onSave={(body) => onUpdateMatch(match.id, body)}
-            />
+            >
+              <ScorersEditor
+                match={match}
+                entries={scorerEntries.filter((e) => e.match_id === match.id)}
+                onSaved={(saved) =>
+                  setScorerEntries((prev) => [
+                    ...prev.filter((e) => e.match_id !== match.id),
+                    ...saved,
+                  ])
+                }
+              />
+            </BracketMatchEditor>
           ))}
         </div>
       </div>
@@ -895,7 +914,105 @@ function toBracketDatetimeLocal(value) {
   return String(value).replace(' ', 'T').slice(0, 16);
 }
 
-function BracketMatchEditor({ match, busy, onSave }) {
+function scorerRowsFrom(entries) {
+  return entries.map((e) => ({
+    team_id: String(e.team_id),
+    player_name: e.player_name,
+    goals: String(e.goals),
+  }));
+}
+
+function ScorersEditor({ match, entries, onSaved }) {
+  const [rows, setRows] = useState(() => scorerRowsFrom(entries));
+  const [status, setStatus] = useState('');
+  const [saving, setSaving] = useState(false);
+  const entriesKey = entries.map((e) => `${e.id}:${e.goals}`).join('|');
+
+  useEffect(() => {
+    setRows(scorerRowsFrom(entries));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entriesKey]);
+
+  const teams = [match.team_a, match.team_b].filter((t) => t?.id);
+  if (teams.length < 2) return null;
+
+  const update = (index, patch) =>
+    setRows((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+
+  const save = async () => {
+    setSaving(true);
+    setStatus('');
+    try {
+      const data = await api.bracketSaveScorers(
+        match.id,
+        rows.map((r) => ({
+          team_id: Number(r.team_id),
+          player_name: r.player_name,
+          goals: Number(r.goals),
+        }))
+      );
+      onSaved(data.entries || []);
+      setStatus('Scorers saved');
+    } catch (err) {
+      setStatus(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="admin-scorers">
+      <h5>Goal scorers</h5>
+      {rows.map((row, index) => (
+        <div className="admin-scorer-row" key={index}>
+          <select value={row.team_id} onChange={(e) => update(index, { team_id: e.target.value })}>
+            {teams.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+          <input
+            value={row.player_name}
+            onChange={(e) => update(index, { player_name: e.target.value })}
+            placeholder="Player name"
+          />
+          <input
+            type="number"
+            min="1"
+            value={row.goals}
+            onChange={(e) => update(index, { goals: e.target.value })}
+            aria-label="Goals"
+          />
+          <button
+            type="button"
+            className="chip"
+            onClick={() => setRows((prev) => prev.filter((_, i) => i !== index))}
+          >
+            Remove
+          </button>
+        </div>
+      ))}
+      <div className="cta-row">
+        <button
+          type="button"
+          className="chip"
+          onClick={() =>
+            setRows((prev) => [...prev, { team_id: String(teams[0].id), player_name: '', goals: '1' }])
+          }
+        >
+          + Add scorer
+        </button>
+        <button type="button" className="btn btn-secondary" disabled={saving} onClick={save}>
+          {saving ? 'Saving…' : 'Save scorers'}
+        </button>
+        {status ? <span className="muted">{status}</span> : null}
+      </div>
+    </div>
+  );
+}
+
+function BracketMatchEditor({ match, busy, onSave, children }) {
   const [scoreA, setScoreA] = useState(match.score_a ?? '');
   const [scoreB, setScoreB] = useState(match.score_b ?? '');
   const [winnerId, setWinnerId] = useState(match.winner_id || '');
@@ -1019,6 +1136,7 @@ function BracketMatchEditor({ match, busy, onSave }) {
           Clear result
         </button>
       </div>
+      {children}
     </form>
   );
 }

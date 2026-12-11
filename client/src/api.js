@@ -192,4 +192,11 @@ export const api = {
   bracketUpdateMatch: (id, body) =>
     adminRequest(`/api/admin/bracket/matches/${id}`, { method: 'PATCH', body }),
   bracketReset: () => adminRequest('/api/admin/bracket/reset', { method: 'POST' }),
+  bracketScorers: async () => {
+    const response = await fetch(`${API_BASE}/api/bracket/scorers`, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Request failed (${response.status})`);
+    return response.json();
+  },
+  bracketSaveScorers: (id, scorers) =>
+    adminRequest(`/api/admin/bracket/matches/${id}/scorers`, { method: 'PUT', body: { scorers } }),
 };

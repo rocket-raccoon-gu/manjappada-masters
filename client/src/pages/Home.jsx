@@ -8,6 +8,7 @@ import TournamentBracket from '../components/TournamentBracket.jsx';
 import MatchSchedule from '../components/MatchSchedule.jsx';
 import HeroCountdown from '../components/HeroCountdown.jsx';
 import FeaturedFirstMatch from '../components/FeaturedFirstMatch.jsx';
+import TopScorers from '../components/TopScorers.jsx';
 import { isRegistrationAccepting } from '../utils/registration.js';
 
 export default function Home() {
@@ -107,6 +108,8 @@ export default function Home() {
       <TournamentBracket />
 
       <MatchSchedule compact />
+
+      <TopScorers limit={5} />
 
       <Sponsors showAllLink />
     </>

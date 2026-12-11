@@ -1286,6 +1286,127 @@ app.patch('/admin/bracket/matches/:id', async (c) => {
   }
 });
 
+const SCORERS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS bracket_scorers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  match_id INTEGER NOT NULL,
+  team_id INTEGER NOT NULL,
+  player_id INTEGER,
+  player_name TEXT NOT NULL,
+  goals INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`;
+
+function isMissingTable(err) {
+  return /no such table/i.test(String(err?.message || err));
+}
+
+async function readScorerRows(db, matchId) {
+  try {
+    const stmt = matchId
+      ? db.prepare(
+          `SELECT s.id, s.match_id, s.team_id, s.player_id, s.player_name, s.goals, r.team_name
+           FROM bracket_scorers s LEFT JOIN team_registrations r ON r.id = s.team_id
+           WHERE s.match_id = ? ORDER BY s.id ASC`
+        ).bind(matchId)
+      : db.prepare(
+          `SELECT s.id, s.match_id, s.team_id, s.player_id, s.player_name, s.goals, r.team_name
+           FROM bracket_scorers s LEFT JOIN team_registrations r ON r.id = s.team_id
+           ORDER BY s.id ASC`
+        );
+    const { results } = await stmt.all();
+    return results || [];
+  } catch (err) {
+    if (isMissingTable(err)) return [];
+    throw err;
+  }
+}
+
+function rankScorers(rows) {
+  const byKey = new Map();
+  for (const row of rows) {
+    const key = `${row.team_id}:${row.player_id || String(row.player_name).trim().toLowerCase()}`;
+    const entry = byKey.get(key) || {
+      player_id: row.player_id,
+      player_name: row.player_name,
+      team_id: row.team_id,
+      team_name: row.team_name,
+      goals: 0,
+    };
+    entry.goals += Number(row.goals) || 0;
+    byKey.set(key, entry);
+  }
+  return [...byKey.values()]
+    .filter((s) => s.goals > 0)
+    .sort((a, b) => b.goals - a.goals || a.player_name.localeCompare(b.player_name));
+}
+
+app.get('/bracket/scorers', async (c) => {
+  c.header('Cache-Control', 'no-store, no-cache, must-revalidate');
+  try {
+    const rows = await readScorerRows(c.env.DB);
+    return c.json({ scorers: rankScorers(rows), entries: rows });
+  } catch (err) {
+    console.error('scorers read failed', err);
+    return c.json({ scorers: [], entries: [], unavailable: true });
+  }
+});
+
+app.put('/admin/bracket/matches/:id/scorers', async (c) => {
+  const denied = await requireAdmin(c);
+  if (denied) return denied;
+  const db = c.env.DB;
+  const matchId = Number(c.req.param('id'));
+  const body = await c.req.json().catch(() => ({}));
+  const match = await db
+    .prepare('SELECT id, team_a_id, team_b_id FROM bracket_matches WHERE id = ?')
+    .bind(matchId)
+    .first();
+  if (!match) return c.json({ error: 'Match not found' }, 404);
+  const teams = new Set([match.team_a_id, match.team_b_id].filter(Boolean));
+  const list = Array.isArray(body.scorers) ? body.scorers : [];
+  const clean = [];
+  for (const item of list) {
+    const name = String(item?.player_name || '').trim().slice(0, 80);
+    const goals = Math.floor(Number(item?.goals));
+    const teamId = Number(item?.team_id);
+    if (!name || !Number.isFinite(goals) || goals <= 0) continue;
+    if (!teams.has(teamId)) return c.json({ error: `Team for ${name} is not in this match` }, 400);
+    let playerId = Number(item?.player_id) || null;
+    let playerName = name;
+    const player = playerId
+      ? await db
+          .prepare('SELECT id, player_name FROM registration_players WHERE id = ? AND registration_id = ?')
+          .bind(playerId, teamId)
+          .first()
+      : await db
+          .prepare(
+            'SELECT id, player_name FROM registration_players WHERE registration_id = ? AND LOWER(TRIM(player_name)) = LOWER(?)'
+          )
+          .bind(teamId, name)
+          .first();
+    if (player) {
+      playerId = player.id;
+      playerName = player.player_name;
+    } else {
+      playerId = null;
+    }
+    clean.push({ teamId, playerId, playerName, goals });
+  }
+  await db.prepare(SCORERS_TABLE_SQL).run();
+  const stmts = [db.prepare('DELETE FROM bracket_scorers WHERE match_id = ?').bind(matchId)];
+  for (const s of clean) {
+    stmts.push(
+      db
+        .prepare(
+          'INSERT INTO bracket_scorers (match_id, team_id, player_id, player_name, goals) VALUES (?, ?, ?, ?, ?)'
+        )
+        .bind(matchId, s.teamId, s.playerId, s.playerName, s.goals)
+    );
+  }
+  await db.batch(stmts);
+  return c.json({ entries: await readScorerRows(db, matchId) });
+});
+
 app.post('/admin/bracket/reset', async (c) => {
   const denied = await requireAdmin(c);
   if (denied) return denied;
