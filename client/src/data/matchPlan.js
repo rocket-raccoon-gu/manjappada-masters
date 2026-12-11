@@ -47,6 +47,11 @@ export function planForSlot(round, position) {
   return MATCH_PLAN.find((row) => row.round === round && row.position === position) || null;
 }
 
+/** Unsaved scores render as 0 (display only — never written back to D1). */
+export function displayScore(value) {
+  return value == null || value === '' ? 0 : value;
+}
+
 /** Format kickoff for display in Asia/Qatar (e.g. 2:30 PM). */
 export function formatKickoffDisplay(value) {
   if (!value) return '—';

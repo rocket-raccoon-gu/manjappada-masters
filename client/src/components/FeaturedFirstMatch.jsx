@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import useLiveBracket from '../hooks/useLiveBracket.js';
 import {
   VENUE_DISPLAY,
+  displayScore,
   enrichMatchesWithPlan,
   formatKickoffDisplay,
 } from '../data/matchPlan.js';
@@ -68,8 +69,11 @@ export default function FeaturedFirstMatch() {
               <Crest team={match.team_a} />
               <p className="featured-match-name">{teamA}</p>
             </div>
-            <div className="featured-match-vs" aria-hidden="true">
-              V
+            <div
+              className="featured-match-vs"
+              aria-label={`Score ${displayScore(match.score_a)} to ${displayScore(match.score_b)}`}
+            >
+              {displayScore(match.score_a)} - {displayScore(match.score_b)}
             </div>
             <div className="featured-match-side">
               <Crest team={match.team_b} />

@@ -580,6 +580,12 @@ select {
   font-size: 1.6rem;
   color: var(--yellow-bright);
   letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.match-schedule-table .match-score {
+  font-family: var(--font-display);
+  white-space: nowrap;
 }
 
 .featured-match-actions {

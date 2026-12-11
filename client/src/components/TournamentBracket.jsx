@@ -1,6 +1,6 @@
 import useReveal from '../hooks/useReveal.js';
 import useLiveBracket from '../hooks/useLiveBracket.js';
-import { enrichMatchesWithPlan, formatKickoffDisplay } from '../data/matchPlan.js';
+import { displayScore, enrichMatchesWithPlan, formatKickoffDisplay } from '../data/matchPlan.js';
 
 const ROUND_LABELS = {
   R16: 'Round of 16',
@@ -38,7 +38,7 @@ function TeamSide({ team, score, isWinner, align = 'left' }) {
         )}
         <span className="bracket-team-name">{name}</span>
       </div>
-      <span className="bracket-score">{score == null ? '—' : score}</span>
+      <span className="bracket-score">{displayScore(score)}</span>
     </div>
   );
 }

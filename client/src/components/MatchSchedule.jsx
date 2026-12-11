@@ -3,6 +3,7 @@ import useLiveBracket from '../hooks/useLiveBracket.js';
 import {
   SCHEDULE_NOTE,
   VENUE_DISPLAY,
+  displayScore,
   enrichMatchesWithPlan,
   formatKickoffDisplay,
 } from '../data/matchPlan.js';
@@ -45,6 +46,7 @@ export default function MatchSchedule({ compact = false } = {}) {
                   <th>Match No</th>
                   <th>Round</th>
                   <th>Fixture</th>
+                  <th className="num">Score</th>
                   <th>Kick-off</th>
                   <th className="num">Slot (min)</th>
                 </tr>
@@ -58,6 +60,9 @@ export default function MatchSchedule({ compact = false } = {}) {
                     <td data-label="Round">{row.round_label || row.round}</td>
                     <td className="fixture-cell" data-label="Fixture">
                       {row.fixture_label}
+                    </td>
+                    <td className="num match-score" data-label="Score">
+                      {displayScore(row.score_a)} - {displayScore(row.score_b)}
                     </td>
                     <td data-label="Kick-off">{formatKickoffDisplay(row.kickoff_at)}</td>
                     <td className="num" data-label="Slot (min)">
