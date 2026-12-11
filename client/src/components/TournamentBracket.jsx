@@ -1,6 +1,11 @@
 import useReveal from '../hooks/useReveal.js';
 import useLiveBracket from '../hooks/useLiveBracket.js';
-import { displayScore, enrichMatchesWithPlan, formatKickoffDisplay } from '../data/matchPlan.js';
+import {
+  displayScore,
+  enrichMatchesWithPlan,
+  formatKickoffDisplay,
+  penaltyNote,
+} from '../data/matchPlan.js';
 
 const ROUND_LABELS = {
   R16: 'Round of 16',
@@ -66,6 +71,7 @@ function MatchCard({ match, mirror = false, variant = '' }) {
       )}
       <TeamSide team={match.team_a} score={match.score_a} isWinner={aWins} align={mirror ? 'right' : 'left'} />
       <TeamSide team={match.team_b} score={match.score_b} isWinner={bWins} align={mirror ? 'right' : 'left'} />
+      {penaltyNote(match) ? <p className="bracket-pens">({penaltyNote(match)})</p> : null}
       <p className="bracket-meta">
         {timeLabel !== '—' ? timeLabel : ''}
         {timeLabel !== '—' && match.slot_min != null ? ` · ${match.slot_min} min` : ''}

@@ -52,6 +52,11 @@ export function displayScore(value) {
   return value == null || value === '' ? 0 : value;
 }
 
+export function penaltyNote(match) {
+  if (match?.pen_a == null || match?.pen_b == null) return '';
+  return `Pens ${match.pen_a}-${match.pen_b}`;
+}
+
 /** Format kickoff for display in Asia/Qatar (e.g. 2:30 PM). */
 export function formatKickoffDisplay(value) {
   if (!value) return '—';

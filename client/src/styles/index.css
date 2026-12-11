@@ -3607,3 +3607,16 @@ select {
   gap: 0.5rem;
   margin-bottom: 0.5rem;
 }
+
+.bracket-pens {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  color: var(--yellow-bright);
+  text-align: center;
+}
+
+.match-pens {
+  font-family: inherit;
+  font-size: 0.75rem;
+  opacity: 0.85;
+}

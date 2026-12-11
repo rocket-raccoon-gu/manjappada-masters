@@ -1016,6 +1016,8 @@ function BracketMatchEditor({ match, busy, onSave, children }) {
   const [scoreA, setScoreA] = useState(match.score_a ?? '');
   const [scoreB, setScoreB] = useState(match.score_b ?? '');
   const [winnerId, setWinnerId] = useState(match.winner_id || '');
+  const [penA, setPenA] = useState(match.pen_a ?? '');
+  const [penB, setPenB] = useState(match.pen_b ?? '');
   const [kickoff, setKickoff] = useState(toBracketDatetimeLocal(match.kickoff_at));
   const [slotMin, setSlotMin] = useState(match.slot_min ?? '');
   const [venue, setVenue] = useState(match.venue || '');
@@ -1024,6 +1026,8 @@ function BracketMatchEditor({ match, busy, onSave, children }) {
     setScoreA(match.score_a ?? '');
     setScoreB(match.score_b ?? '');
     setWinnerId(match.winner_id || '');
+    setPenA(match.pen_a ?? '');
+    setPenB(match.pen_b ?? '');
     setKickoff(toBracketDatetimeLocal(match.kickoff_at));
     setSlotMin(match.slot_min ?? '');
     setVenue(match.venue || '');
@@ -1042,6 +1046,8 @@ function BracketMatchEditor({ match, busy, onSave, children }) {
         onSave({
           score_a: scoreA === '' ? null : Number(scoreA),
           score_b: scoreB === '' ? null : Number(scoreB),
+          pen_a: penA === '' ? null : Number(penA),
+          pen_b: penB === '' ? null : Number(penB),
           winner_id: winnerId === '' ? null : Number(winnerId),
           kickoff_at: kickoff || null,
           slot_min: slotMin === '' ? null : Number(slotMin),
@@ -1075,6 +1081,14 @@ function BracketMatchEditor({ match, busy, onSave, children }) {
             onChange={(e) => setScoreB(e.target.value)}
             placeholder="—"
           />
+        </label>
+        <label>
+          Pens A (shootout)
+          <input type="number" min="0" value={penA} onChange={(e) => setPenA(e.target.value)} placeholder="—" />
+        </label>
+        <label>
+          Pens B (shootout)
+          <input type="number" min="0" value={penB} onChange={(e) => setPenB(e.target.value)} placeholder="—" />
         </label>
         <label>
           Winner
@@ -1122,11 +1136,15 @@ function BracketMatchEditor({ match, busy, onSave, children }) {
             setScoreA('');
             setScoreB('');
             setWinnerId('');
+            setPenA('');
+            setPenB('');
             setKickoff('');
             setVenue('');
             onSave({
               score_a: null,
               score_b: null,
+              pen_a: null,
+              pen_b: null,
               winner_id: null,
               kickoff_at: null,
               venue: null,

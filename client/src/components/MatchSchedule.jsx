@@ -6,6 +6,7 @@ import {
   displayScore,
   enrichMatchesWithPlan,
   formatKickoffDisplay,
+  penaltyNote,
 } from '../data/matchPlan.js';
 
 export default function MatchSchedule({ compact = false } = {}) {
@@ -63,6 +64,7 @@ export default function MatchSchedule({ compact = false } = {}) {
                     </td>
                     <td className="num match-score" data-label="Score">
                       {displayScore(row.score_a)} - {displayScore(row.score_b)}
+                      {penaltyNote(row) ? <small className="match-pens"> ({penaltyNote(row)})</small> : null}
                     </td>
                     <td data-label="Kick-off">{formatKickoffDisplay(row.kickoff_at)}</td>
                     <td className="num" data-label="Slot (min)">

@@ -23,6 +23,8 @@ const MATCH_SELECT = `
     m.team_b_id,
     m.score_a,
     m.score_b,
+    m.pen_a,
+    m.pen_b,
     m.winner_id,
     m.kickoff_at,
     m.slot_min,
@@ -72,6 +74,12 @@ export async function ensureBracketSchema(db) {
   }
   if (!(await columnExists(db, 'bracket_matches', 'slot_min'))) {
     await db.prepare(`ALTER TABLE bracket_matches ADD COLUMN slot_min INTEGER NULL`).run();
+  }
+  if (!(await columnExists(db, 'bracket_matches', 'pen_a'))) {
+    await db.prepare(`ALTER TABLE bracket_matches ADD COLUMN pen_a INTEGER NULL`).run();
+  }
+  if (!(await columnExists(db, 'bracket_matches', 'pen_b'))) {
+    await db.prepare(`ALTER TABLE bracket_matches ADD COLUMN pen_b INTEGER NULL`).run();
   }
 
   await db
@@ -184,6 +192,8 @@ function serializeMatch(row) {
     team_b_id: row.team_b_id,
     score_a: row.score_a,
     score_b: row.score_b,
+    pen_a: row.pen_a ?? null,
+    pen_b: row.pen_b ?? null,
     winner_id: row.winner_id,
     kickoff_at: row.kickoff_at || plan?.kickoff_at || null,
     slot_min: row.slot_min != null ? row.slot_min : plan?.slot_min ?? null,
@@ -283,7 +293,7 @@ async function placeTeamInSlot(db, dest, teamId) {
       await db
         .prepare(
           `UPDATE bracket_matches
-           SET winner_id = NULL, score_a = NULL, score_b = NULL, updated_at = datetime('now')
+           SET winner_id = NULL, score_a = NULL, score_b = NULL, pen_a = NULL, pen_b = NULL, updated_at = datetime('now')
            WHERE id = ?`
         )
         .bind(nextMatch.id)
@@ -313,7 +323,7 @@ async function placeTeamInSlot(db, dest, teamId) {
       await db
         .prepare(
           `UPDATE bracket_matches
-           SET score_a = NULL, score_b = NULL, winner_id = NULL, updated_at = datetime('now')
+           SET score_a = NULL, score_b = NULL, pen_a = NULL, pen_b = NULL, winner_id = NULL, updated_at = datetime('now')
            WHERE id = ?`
         )
         .bind(nextMatch.id)
@@ -383,7 +393,7 @@ export async function resetBracket(db) {
   await db
     .prepare(
       `UPDATE bracket_matches
-       SET team_a_id = NULL, team_b_id = NULL, score_a = NULL, score_b = NULL,
+       SET team_a_id = NULL, team_b_id = NULL, score_a = NULL, score_b = NULL, pen_a = NULL, pen_b = NULL,
            winner_id = NULL, venue = NULL, updated_at = datetime('now')`
     )
     .run();
@@ -461,7 +471,7 @@ export async function assignRoundOf16(db, slots) {
   const statements = [
     db.prepare(
       `UPDATE bracket_matches
-       SET team_a_id = NULL, team_b_id = NULL, score_a = NULL, score_b = NULL,
+       SET team_a_id = NULL, team_b_id = NULL, score_a = NULL, score_b = NULL, pen_a = NULL, pen_b = NULL,
            winner_id = NULL, updated_at = datetime('now')
        WHERE round IN ('QF', 'SF', 'F')`
     ),
@@ -471,7 +481,7 @@ export async function assignRoundOf16(db, slots) {
       db
         .prepare(
           `UPDATE bracket_matches
-           SET team_a_id = ?, team_b_id = ?, score_a = NULL, score_b = NULL,
+           SET team_a_id = ?, team_b_id = ?, score_a = NULL, score_b = NULL, pen_a = NULL, pen_b = NULL,
                winner_id = NULL, updated_at = datetime('now')
            WHERE round = 'R16' AND position = ?`
         )
@@ -600,7 +610,13 @@ export async function updateBracketMatch(db, id, body) {
   if ('score_a' in body) score_a = optionalScore(body.score_a);
   if ('score_b' in body) score_b = optionalScore(body.score_b);
 
-  const previousWinner = (await getMatch(db, id)).winner_id;
+  const before = await getMatch(db, id);
+  const previousWinner = before.winner_id;
+  const sidesChanged = team_a_id !== match.team_a_id || team_b_id !== match.team_b_id;
+  let pen_a = sidesChanged ? null : before.pen_a ?? null;
+  let pen_b = sidesChanged ? null : before.pen_b ?? null;
+  if ('pen_a' in body) pen_a = optionalScore(body.pen_a);
+  if ('pen_b' in body) pen_b = optionalScore(body.pen_b);
 
   if ('winner_id' in body) {
     winner_id = optionalId(body.winner_id);
@@ -636,11 +652,11 @@ export async function updateBracketMatch(db, id, body) {
   await db
     .prepare(
       `UPDATE bracket_matches
-       SET team_a_id = ?, team_b_id = ?, score_a = ?, score_b = ?,
+       SET team_a_id = ?, team_b_id = ?, score_a = ?, score_b = ?, pen_a = ?, pen_b = ?,
            winner_id = ?, kickoff_at = ?, slot_min = ?, venue = ?, updated_at = datetime('now')
        WHERE id = ?`
     )
-    .bind(team_a_id, team_b_id, score_a, score_b, winner_id, kickoff_at, slot_min, venue, id)
+    .bind(team_a_id, team_b_id, score_a, score_b, pen_a, pen_b, winner_id, kickoff_at, slot_min, venue, id)
     .run();
 
   const updated = await getMatch(db, id);

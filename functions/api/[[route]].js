@@ -1181,7 +1181,7 @@ function bracketEtagFromMatches(matches) {
   const token = (matches || [])
     .map(
       (m) =>
-        `${m.id}:${m.team_a_id ?? ''}:${m.team_b_id ?? ''}:${m.score_a ?? ''}:${m.score_b ?? ''}:${m.winner_id ?? ''}:${m.kickoff_at ?? ''}`
+        `${m.id}:${m.team_a_id ?? ''}:${m.team_b_id ?? ''}:${m.score_a ?? ''}:${m.score_b ?? ''}:${m.pen_a ?? ''}:${m.pen_b ?? ''}:${m.winner_id ?? ''}:${m.kickoff_at ?? ''}`
     )
     .join('|');
   let hash = 2166136261;

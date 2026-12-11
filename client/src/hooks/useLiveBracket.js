@@ -60,6 +60,8 @@ export function bracketFingerprint(data) {
     m.team_b_id ?? null,
     m.score_a ?? null,
     m.score_b ?? null,
+    m.pen_a ?? null,
+    m.pen_b ?? null,
     m.winner_id ?? null,
     m.kickoff_at ?? null,
     m.slot_min ?? null,
