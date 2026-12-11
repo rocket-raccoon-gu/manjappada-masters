@@ -16,9 +16,9 @@ export default function Fixtures() {
           </div>
         </div>
       </section>
+      <TopScorers />
       <TournamentBracket showHeading={false} />
       <MatchSchedule />
-      <TopScorers />
     </>
   );
 }

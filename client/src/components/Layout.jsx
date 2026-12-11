@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import { api } from '../api';
 import useApi from '../hooks/useApi';
 import { isRegistrationAccepting } from '../utils/registration.js';
@@ -33,6 +33,7 @@ export default function Layout() {
                 {link.label}
               </NavLink>
             ))}
+            <Link to="/fixtures#top-scorers">Top Scorers</Link>
             <NavLink to="/team">Team login</NavLink>
             {registrationOpen ? (
               <NavLink to="/register" className="nav-cta">

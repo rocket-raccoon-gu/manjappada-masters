@@ -103,13 +103,13 @@ export default function Home() {
 
       <FeaturedFirstMatch />
 
+      <TopScorers limit={5} fullListLink />
+
       <TournamentReel />
 
       <TournamentBracket />
 
       <MatchSchedule compact />
-
-      <TopScorers limit={5} />
 
       <Sponsors showAllLink />
     </>
