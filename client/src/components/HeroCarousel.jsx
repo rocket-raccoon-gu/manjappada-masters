@@ -3,16 +3,23 @@ import { Link } from 'react-router-dom';
 
 const SLIDES = [
   {
+    id: 'coming-soon',
+    label: 'Coming soon tournaments',
+    src: '/coming-soon-tournaments.jpg',
+    alt: 'Coming soon: M5L Manjappada Super League, Junior Super Cup Season 2, and MVC Manjappada Veterans Cup 2027',
+    copy: 'Manjappada Qatar Wing presents three tournaments. M5L Manjappada Super League, Junior Super Cup Season 2, and MVC Manjappada Veterans Cup 2027. Stay tuned for dates and registration.',
+  },
+  {
     id: 'winner',
     label: 'Masters Cup 2026 winner',
-    src: '/masters-cup-winner.jpg',
+    src: '/masters-cup-winner-landscape.jpg',
     alt: 'OKAYOMA FC, Masters Cup 2026 winner',
     copy: 'OKAYOMA FC are the Masters Cup 2026 champions. Mumbai United finished runners-up, Newton FC third, and Warriors FC fourth.',
   },
   {
     id: 'runners-up',
     label: 'Masters Cup 2026 runners-up',
-    src: '/masters-cup-runners-up.jpg',
+    src: '/masters-cup-runners-up-landscape.jpg',
     alt: 'Mumbai United, Masters Cup 2026 runners-up',
     copy: 'Mumbai United are the Masters Cup 2026 runners-up.',
   },
@@ -61,8 +68,8 @@ export default function HeroCarousel({ registrationOpen }) {
               className="hero-poster"
               src={item.src}
               alt={item.alt}
-              width={2048}
-              height={2560}
+              width={1600}
+              height={900}
               decoding="async"
             />
           </div>

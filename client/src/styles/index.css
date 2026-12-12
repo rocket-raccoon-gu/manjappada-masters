@@ -193,10 +193,10 @@ select {
 
 .hero-stage {
   position: relative;
-  width: min(92vw, 640px);
+  width: min(96vw, 1280px);
   height: auto;
   margin: 0.85rem auto 0;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   background: #123a9a;
   animation: banner-in 1s ease-out both;
@@ -2283,7 +2283,7 @@ select {
     width: calc(100% - 1rem);
     height: auto;
     min-height: 0;
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 16 / 9;
     margin-top: 0.55rem;
   }
 
