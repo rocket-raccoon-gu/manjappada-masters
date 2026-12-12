@@ -474,6 +474,81 @@ select {
   margin-left: 0.35rem;
 }
 
+.finishing-places-section {
+  padding: 0.85rem 0 0.35rem;
+  background: linear-gradient(180deg, var(--blue-mist) 0%, #f4f7ff 100%);
+}
+
+.finishing-places {
+  padding: 1rem 1.15rem 1.1rem;
+  border: 2px solid rgba(0, 41, 156, 0.18);
+  border-top: 4px solid var(--yellow);
+  background: var(--white);
+}
+
+.finishing-places-kicker {
+  margin: 0 0 0.7rem;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.finishing-places-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.finishing-place {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.65rem 0.7rem 0.7rem;
+  background: var(--blue-mist);
+  border-top: 3px solid var(--blue);
+}
+
+.finishing-place.is-1st {
+  border-top-color: var(--yellow);
+  background: #fff8d6;
+}
+
+.finishing-place-rank {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  color: var(--blue);
+}
+
+.finishing-place-name {
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 1.6vw, 1.2rem);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.finishing-place-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 720px) {
+  .finishing-places-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .featured-match-section {
   padding: 1.25rem 0 0.25rem;
   background:
@@ -2789,6 +2864,19 @@ select {
   width: 100%;
   border-color: var(--yellow-bright);
   box-shadow: 0 0 0 1px rgba(243, 209, 23, 0.35), 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.bracket-place-note {
+  margin: 0.3rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.bracket-mobile-list .bracket-place-note {
+  text-transform: uppercase;
 }
 
 .bracket-losers-final {
