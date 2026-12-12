@@ -71,6 +71,12 @@ function MatchCard({ match, mirror = false, variant = '' }) {
       )}
       <TeamSide team={match.team_a} score={match.score_a} isWinner={aWins} align={mirror ? 'right' : 'left'} />
       <TeamSide team={match.team_b} score={match.score_b} isWinner={bWins} align={mirror ? 'right' : 'left'} />
+      {variant === 'losers-final' && match.winner_id && (aWins || bWins) ? (
+        <p className="bracket-place-note">
+          {aWins ? match.team_a?.name : match.team_b?.name} 3rd ·{' '}
+          {aWins ? match.team_b?.name : match.team_a?.name} 4th
+        </p>
+      ) : null}
       {penaltyNote(match) ? <p className="bracket-pens">({penaltyNote(match)})</p> : null}
       <p className="bracket-meta">
         {timeLabel !== '—' ? timeLabel : ''}
@@ -174,7 +180,9 @@ export default function TournamentBracket({ showHeading = true } = {}) {
                     <MatchCard match={final} />
                     {losersFinal ? (
                       <div className="bracket-losers-final">
-                        <p className="bracket-losers-label">Losers Final · 3rd Place</p>
+                        <p className="bracket-losers-label">
+                          {losersFinal?.winner_id ? '3rd place · 4th place' : 'Losers Final · 3rd Place'}
+                        </p>
                         <MatchCard match={losersFinal} variant="losers-final" />
                       </div>
                     ) : null}
@@ -217,7 +225,11 @@ export default function TournamentBracket({ showHeading = true } = {}) {
                 ['R16', ROUND_LABELS.R16, r16],
                 ['QF', ROUND_LABELS.QF, qf],
                 ['SF', ROUND_LABELS.SF, sf],
-                ['LF', 'Losers Final · 3rd Place', losersFinal ? [losersFinal] : []],
+                [
+                  'LF',
+                  losersFinal?.winner_id ? '3rd place · 4th place' : 'Losers Final · 3rd Place',
+                  losersFinal ? [losersFinal] : [],
+                ],
                 ['F', ROUND_LABELS.F, final ? [final] : []],
               ]
                 .filter(([, , list]) => list.length)
