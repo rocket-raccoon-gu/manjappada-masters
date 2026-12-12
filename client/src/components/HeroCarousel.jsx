@@ -118,28 +118,29 @@ export default function HeroCarousel({ registrationOpen }) {
           </div>
         </div>
 
-        <div className="hero-carousel-controls">
-          <button type="button" className="hero-carousel-arrow" onClick={() => go(-1)} aria-label="Previous slide">
-            ‹
-          </button>
-          <div className="hero-carousel-dots" role="tablist" aria-label="Hero slides">
-            {SLIDES.map((item, index) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={index === active}
-                className={`hero-carousel-dot${index === active ? ' is-active' : ''}`}
-                onClick={() => setActive(index)}
-              >
-                <span className="sr-only">{item.label}</span>
-              </button>
-            ))}
-          </div>
-          <button type="button" className="hero-carousel-arrow" onClick={() => go(1)} aria-label="Next slide">
-            ›
-          </button>
+      </div>
+
+      <div className="hero-carousel-controls">
+        <button type="button" className="hero-carousel-arrow" onClick={() => go(-1)} aria-label="Previous slide">
+          ‹
+        </button>
+        <div className="hero-carousel-dots" role="tablist" aria-label="Hero slides">
+          {SLIDES.map((item, index) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={index === active}
+              className={`hero-carousel-dot${index === active ? ' is-active' : ''}`}
+              onClick={() => setActive(index)}
+            >
+              <span className="sr-only">{item.label}</span>
+            </button>
+          ))}
         </div>
+        <button type="button" className="hero-carousel-arrow" onClick={() => go(1)} aria-label="Next slide">
+          ›
+        </button>
       </div>
 
       <div className="hero-band">
