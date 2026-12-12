@@ -193,16 +193,17 @@ select {
 
 .hero-stage {
   position: relative;
-  width: min(100% - 1.5rem, 780px);
-  height: clamp(240px, 34vw, 400px);
+  width: min(92vw, 1080px);
+  height: auto;
   margin: 0.85rem auto 0;
-  aspect-ratio: auto;
+  aspect-ratio: 2 / 1;
   overflow: hidden;
   background: var(--blue-deep);
   animation: banner-in 1s ease-out both;
 }
 
 .hero-stage.is-poster {
+  aspect-ratio: 16 / 9;
   background: #123a9a;
 }
 
@@ -233,38 +234,38 @@ select {
 
 .hero-carousel .hero-kbfc,
 .hero-carousel .hero-qd {
-  width: clamp(2.6rem, 6.5vw, 4.4rem);
-  max-height: clamp(2.6rem, 7vw, 4.8rem);
+  width: clamp(4rem, 7vw, 6.6rem);
+  max-height: clamp(4rem, 7.5vw, 7rem);
 }
 
 .hero-carousel .hero-crest {
-  width: clamp(3.1rem, 8vw, 5.2rem);
-  max-height: clamp(3.4rem, 9vw, 5.8rem);
+  width: clamp(5rem, 9vw, 8.2rem);
+  max-height: clamp(5.4rem, 10vw, 9rem);
 }
 
 .hero-carousel .hero-presents {
-  font-size: clamp(0.62rem, 1.3vw, 0.85rem);
-  margin-bottom: 0.12rem;
+  font-size: clamp(0.72rem, 1.5vw, 1rem);
+  margin-bottom: 0.18rem;
 }
 
 .hero-carousel .hero-title-sponsor {
-  font-size: clamp(1.15rem, 3.2vw, 2.15rem);
+  font-size: clamp(1.7rem, 4vw, 3.15rem);
 }
 
 .hero-carousel .hero-masters {
-  font-size: clamp(1.05rem, 2.8vw, 1.85rem);
+  font-size: clamp(1.5rem, 3.5vw, 2.7rem);
 }
 
 .hero-carousel .hero-tournament {
-  font-size: clamp(0.72rem, 1.6vw, 1.05rem);
+  font-size: clamp(0.85rem, 1.8vw, 1.25rem);
 }
 
 .hero-carousel .hero-countdown {
-  margin-top: 0.3rem;
+  margin-top: 0.4rem;
 }
 
 .hero-carousel .hero-countdown-live {
-  font-size: clamp(0.95rem, 2.2vw, 1.35rem);
+  font-size: clamp(1.1rem, 2.3vw, 1.55rem);
 }
 
 .hero-carousel .hero-facts {
@@ -2273,49 +2274,56 @@ select {
     align-items: flex-start;
   }
 
-  .hero-stage,
-  .hero-stage.is-poster {
-    width: min(100% - 1rem, 780px);
-    height: 280px;
+  .hero-stage {
+    width: calc(100% - 1rem);
+    height: 420px;
     min-height: 0;
     aspect-ratio: auto;
     margin-top: 0.55rem;
   }
 
+  .hero-stage.is-poster {
+    width: calc(100% - 1rem);
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    margin-top: 0.55rem;
+  }
+
   .hero-carousel .hero-kbfc,
   .hero-carousel .hero-qd {
-    width: 2.2rem;
-    max-height: 2.3rem;
+    width: 3.4rem;
+    max-height: 3.5rem;
   }
 
   .hero-carousel .hero-crest {
-    width: 2.6rem;
-    max-height: 2.8rem;
+    width: 4rem;
+    max-height: 4.3rem;
   }
 
   .hero-carousel .hero-presents {
-    font-size: 0.62rem;
+    font-size: 0.72rem;
   }
 
   .hero-carousel .hero-title-sponsor {
-    font-size: 1.15rem;
+    font-size: 1.7rem;
   }
 
   .hero-carousel .hero-masters {
-    font-size: 1.05rem;
+    font-size: 1.5rem;
   }
 
   .hero-carousel .hero-tournament {
-    font-size: 0.7rem;
+    font-size: 0.85rem;
   }
 
   .hero-carousel .hero-countdown-live {
-    font-size: 0.95rem;
+    font-size: 1.15rem;
   }
 
   .hero-carousel .hero-fact span,
   .hero-carousel .hero-fact strong {
-    font-size: 0.68rem;
+    font-size: 0.78rem;
   }
 
   .hero-bg {
