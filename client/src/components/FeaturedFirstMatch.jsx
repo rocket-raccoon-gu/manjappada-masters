@@ -34,9 +34,17 @@ export default function FeaturedFirstMatch() {
     matches.find((m) => m.match_no === 'M1');
   const isFinished = Boolean(match?.winner_id);
   const isLive = !isFinished && (match?.score_a != null || match?.score_b != null);
+  const champion =
+    isFinished && match?.match_no === 'M16'
+      ? match.team_a_id === match.winner_id
+        ? match.team_a?.name
+        : match.team_b_id === match.winner_id
+          ? match.team_b?.name
+          : null
+      : null;
   const kicker = isFinished
     ? match?.match_no === 'M16'
-      ? 'Champions decided'
+      ? 'Champions'
       : 'Result'
     : isLive
       ? 'Live now'
@@ -69,7 +77,9 @@ export default function FeaturedFirstMatch() {
           <div className="featured-match-rail">
             <p className={`featured-match-kicker${isLive ? ' is-live' : ''}`}>{kicker}</p>
             <h2 id="featured-match-heading">
-              {match.match_no || 'M1'} · {match.round_label || 'Round of 16'}
+              {champion
+                ? `${champion} · Champions`
+                : `${match.match_no || 'M1'} · ${match.round_label || 'Round of 16'}`}
             </h2>
             <p className="featured-match-meta">
               <span>{dateLabel}</span>
