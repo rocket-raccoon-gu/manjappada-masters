@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import HeroCountdown from './HeroCountdown.jsx';
 
 const SLIDES = [
   {
-    id: 'coming-soon',
-    label: 'Coming soon tournaments',
+    id: 'winner',
+    label: 'Masters Cup 2026 winner',
+    src: '/masters-cup-winner.jpg',
+    alt: 'OKAYOMA FC, Masters Cup 2026 winner',
+    copy: 'OKAYOMA FC are the Masters Cup 2026 champions. Mumbai United finished runners-up, Newton FC third, and Warriors FC fourth.',
   },
   {
-    id: 'masters',
-    label: 'Masters Cup 2026',
+    id: 'runners-up',
+    label: 'Masters Cup 2026 runners-up',
+    src: '/masters-cup-runners-up.jpg',
+    alt: 'Mumbai United, Masters Cup 2026 runners-up',
+    copy: 'Mumbai United are the Masters Cup 2026 runners-up.',
   },
 ];
 
@@ -19,7 +24,6 @@ export default function HeroCarousel({ registrationOpen }) {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const slide = SLIDES[active];
-  const isPoster = slide.id === 'coming-soon';
 
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -46,71 +50,23 @@ export default function HeroCarousel({ registrationOpen }) {
         if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
       }}
     >
-      <div className={`hero-stage hero-carousel${isPoster ? ' is-poster' : ''}`}>
-        <div
-          className={`hero-slide${isPoster ? ' is-active' : ''}`}
-          aria-hidden={!isPoster}
-        >
-          <img
-            className="hero-poster"
-            src="/coming-soon-tournaments.jpg"
-            alt="Coming soon: M5L Manjappada Super League, Junior Super Cup Season 2, and MVC Manjappada Veterans Cup 2027"
-            width={1600}
-            height={900}
-            decoding="async"
-          />
-        </div>
-
-        <div
-          className={`hero-slide${isPoster ? '' : ' is-active'}`}
-          aria-hidden={isPoster}
-        >
-          <img
-            className="hero-bg"
-            src="/mmfl-hero-bg-v2.jpg"
-            alt=""
-            width={2560}
-            height={1280}
-            decoding="async"
-          />
-          <div className="hero-overlay">
-            <div className="hero-logos">
-              <img
-                className="hero-crest"
-                src="/manjappada-kbfc-supporters-logo.png"
-                alt="Manjappada Qatar Wing Tournaments"
-                width={220}
-                height={220}
-                decoding="async"
-              />
-              <img
-                className="hero-qd"
-                src="/sponsors/qd-industries-white.webp"
-                alt="QD Industries — Title Sponsor"
-                width={220}
-                height={220}
-              />
-            </div>
-            <div className="hero-headline">
-              <p className="hero-line hero-presents">Manjappada presents</p>
-              <p className="hero-line hero-title-sponsor">QD Industries</p>
-              <h1 className="hero-line hero-masters">Masters Cup</h1>
-              <p className="hero-line hero-tournament">7&apos;s Football Tournament 2026</p>
-              <HeroCountdown />
-            </div>
-            <div className="hero-facts">
-              <div className="hero-fact hero-age">
-                <span>Masters teams</span>
-                <strong>Age 35 &amp; above</strong>
-              </div>
-              <div className="hero-fact hero-date">
-                <span>December</span>
-                <strong>11</strong>
-              </div>
-            </div>
+      <div className="hero-stage hero-carousel is-poster">
+        {SLIDES.map((item, index) => (
+          <div
+            key={item.id}
+            className={`hero-slide${index === active ? ' is-active' : ''}`}
+            aria-hidden={index !== active}
+          >
+            <img
+              className="hero-poster"
+              src={item.src}
+              alt={item.alt}
+              width={2048}
+              height={2560}
+              decoding="async"
+            />
           </div>
-        </div>
-
+        ))}
       </div>
 
       <div className="hero-carousel-controls">
@@ -139,18 +95,7 @@ export default function HeroCarousel({ registrationOpen }) {
       <div className="hero-band">
         <div className="container hero-band-inner">
           <div className="hero-content">
-            {isPoster ? (
-              <p className="hero-copy">
-                Manjappada Qatar Wing presents three tournaments. M5L Manjappada Super League, Junior
-                Super Cup Season 2, and MVC Manjappada Veterans Cup 2027. Stay tuned for dates and
-                registration.
-              </p>
-            ) : (
-              <p className="hero-copy">
-                Masters teams · Age 35 &amp; above · 11 December 2026 · Mesaimeer Sports Club, Doha ·
-                Fixtures, champions, and every club that played.
-              </p>
-            )}
+            <p className="hero-copy">{slide.copy}</p>
           </div>
           <div className="cta-row">
             {registrationOpen ? (
