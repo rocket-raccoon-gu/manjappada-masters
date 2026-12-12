@@ -78,7 +78,7 @@ export default function HeroCarousel({ registrationOpen }) {
               <img
                 className="hero-crest"
                 src="/manjappada-kbfc-supporters-logo.png"
-                alt="Manjappada Tournaments"
+                alt="Manjappada Qatar Wing Tournaments"
                 width={220}
                 height={220}
                 decoding="async"

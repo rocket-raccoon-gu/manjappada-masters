@@ -39,7 +39,7 @@ export default function TeamDetail() {
             <div className="section-head">
               <div>
                 <h2>Squad</h2>
-                <p>Registered players for Manjappada Tournaments.</p>
+                <p>Registered players for Manjappada Qatar Wing Tournaments.</p>
               </div>
             </div>
 

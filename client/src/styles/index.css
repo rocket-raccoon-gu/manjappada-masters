@@ -129,7 +129,7 @@ select {
   font-weight: 400;
   text-transform: uppercase;
   color: var(--blue);
-  max-width: 22ch;
+  max-width: 28ch;
   line-height: 1.05;
 }
 

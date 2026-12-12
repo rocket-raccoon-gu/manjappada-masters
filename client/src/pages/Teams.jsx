@@ -14,7 +14,7 @@ export default function Teams() {
       <div className="container">
         <div className="page-hero">
           <h1>Teams</h1>
-          <p>Joined Manjappada Tournaments squads — age 35 &amp; above.</p>
+          <p>Joined Manjappada Qatar Wing Tournaments squads — age 35 &amp; above.</p>
         </div>
 
         {loading && <div className="state-box">Loading teams…</div>}

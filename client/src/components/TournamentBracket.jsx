@@ -173,7 +173,7 @@ export default function TournamentBracket({ showHeading = true } = {}) {
                     <img
                       className="bracket-trophy"
                       src="/manjappada-kbfc-supporters-logo.png"
-                      alt="Manjappada Tournaments"
+                      alt="Manjappada Qatar Wing Tournaments"
                       width={120}
                       height={138}
                     />

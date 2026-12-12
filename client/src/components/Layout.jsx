@@ -21,9 +21,9 @@ export default function Layout() {
       <header className="site-header">
         <div className="container nav-row">
           <NavLink to="/" className="brand">
-            <img className="brand-logo" src="/manjappada-kbfc-supporters-logo.png" alt="Manjappada Tournaments" />
+            <img className="brand-logo" src="/manjappada-kbfc-supporters-logo.png" alt="Manjappada Qatar Wing Tournaments" />
             <span className="brand-text">
-              <strong>Manjappada Tournaments</strong>
+              <strong>Manjappada Qatar Wing Tournaments</strong>
             </span>
           </NavLink>
           <nav className="nav-links" aria-label="Primary">
@@ -55,7 +55,7 @@ export default function Layout() {
         <div className="container footer-row">
           <span className="footer-brand">
             <img src="/manjappada-kbfc-supporters-logo.png" alt="" />
-            Manjappada Tournaments
+            Manjappada Qatar Wing Tournaments
           </span>
           <NavLink to="/rules">Rules &amp; Regulations</NavLink>
           <NavLink to="/sponsors">Partners</NavLink>
