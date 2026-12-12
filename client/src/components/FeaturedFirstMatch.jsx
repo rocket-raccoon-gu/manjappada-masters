@@ -78,7 +78,7 @@ export default function FeaturedFirstMatch() {
             <p className={`featured-match-kicker${isLive ? ' is-live' : ''}`}>{kicker}</p>
             <h2 id="featured-match-heading">
               {champion
-                ? `${champion} · Champions`
+                ? champion
                 : `${match.match_no || 'M1'} · ${match.round_label || 'Round of 16'}`}
             </h2>
             <p className="featured-match-meta">
