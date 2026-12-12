@@ -196,15 +196,10 @@ select {
   width: min(96vw, 1280px);
   height: auto;
   margin: 0.85rem auto 0;
-  aspect-ratio: 2 / 1;
-  overflow: hidden;
-  background: var(--blue-deep);
-  animation: banner-in 1s ease-out both;
-}
-
-.hero-stage.is-poster {
   aspect-ratio: 16 / 9;
+  overflow: hidden;
   background: #123a9a;
+  animation: banner-in 1s ease-out both;
 }
 
 .hero-slide {
@@ -324,7 +319,7 @@ select {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   object-position: center center;
   display: block;
 }
@@ -2286,54 +2281,55 @@ select {
 
   .hero-stage {
     width: calc(100% - 1rem);
-    height: 460px;
-    min-height: 0;
-    aspect-ratio: auto;
-    margin-top: 0.55rem;
-  }
-
-  .hero-stage.is-poster {
-    width: calc(100% - 1rem);
     height: auto;
     min-height: 0;
     aspect-ratio: 16 / 9;
     margin-top: 0.55rem;
   }
 
+  .hero-carousel .hero-overlay {
+    padding: 0.4rem 0.55rem 0.45rem;
+  }
+
   .hero-carousel .hero-kbfc,
   .hero-carousel .hero-qd {
-    width: 3.4rem;
-    max-height: 3.5rem;
+    width: 2.15rem;
+    max-height: 2.15rem;
   }
 
   .hero-carousel .hero-crest {
-    width: 4rem;
-    max-height: 4.3rem;
+    width: 2.4rem;
+    max-height: 2.4rem;
   }
 
   .hero-carousel .hero-presents {
-    font-size: 0.72rem;
+    font-size: 0.58rem;
+    margin-bottom: 0.05rem;
   }
 
   .hero-carousel .hero-title-sponsor {
-    font-size: 1.7rem;
+    font-size: 1.15rem;
   }
 
   .hero-carousel .hero-masters {
-    font-size: 1.5rem;
+    font-size: 1.05rem;
   }
 
   .hero-carousel .hero-tournament {
-    font-size: 0.85rem;
+    font-size: 0.68rem;
+  }
+
+  .hero-carousel .hero-countdown {
+    margin-top: 0.2rem;
   }
 
   .hero-carousel .hero-countdown-live {
-    font-size: 1.15rem;
+    font-size: 0.82rem;
   }
 
   .hero-carousel .hero-fact span,
   .hero-carousel .hero-fact strong {
-    font-size: 0.78rem;
+    font-size: 0.62rem;
   }
 
   .hero-bg {
