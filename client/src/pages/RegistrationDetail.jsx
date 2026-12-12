@@ -39,7 +39,7 @@ export default function RegistrationDetail() {
                 )}
                 <div>
                   <h1>{data.team_name}</h1>
-                  <p>Masters 7&apos;s Football Cup · Manjappada Qatar</p>
+                  <p>Manjappada Tournaments</p>
                   <SquadProgress playerCount={(data.players || []).length} />
                 </div>
               </div>
@@ -69,7 +69,7 @@ export default function RegistrationDetail() {
             <div className="section-head">
               <div>
                 <h2>Squad ID cards</h2>
-                <p>Registered players for Masters 7&apos;s Football Cup.</p>
+                <p>Registered players for Manjappada Tournaments.</p>
               </div>
             </div>
 

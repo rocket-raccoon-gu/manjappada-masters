@@ -172,8 +172,8 @@ export default function TournamentBracket({ showHeading = true } = {}) {
                   <div className="bracket-final-stage">
                     <img
                       className="bracket-trophy"
-                      src="/mmfl-logo-transparent.png"
-                      alt="Masters Cup trophy"
+                      src="/manjappada-kbfc-supporters-logo.png"
+                      alt="Manjappada Tournaments"
                       width={120}
                       height={138}
                     />

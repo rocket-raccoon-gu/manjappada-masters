@@ -76,18 +76,11 @@ export default function HeroCarousel({ registrationOpen }) {
           <div className="hero-overlay">
             <div className="hero-logos">
               <img
-                className="hero-kbfc"
+                className="hero-crest"
                 src="/manjappada-kbfc-supporters-logo.png"
-                alt="Manjappada KBFC Supporters Club"
+                alt="Manjappada Tournaments"
                 width={220}
                 height={220}
-              />
-              <img
-                className="hero-crest"
-                src="/mmfl-logo-transparent.png"
-                alt="MMC Manjappada Masters Cup 2026"
-                width={554}
-                height={640}
                 decoding="async"
               />
               <img
